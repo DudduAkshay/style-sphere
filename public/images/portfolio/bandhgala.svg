@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 400" fill="none">
+  <rect width="320" height="400" fill="#E7E3DC"/>
+  <path d="M90 70c30-28 110-28 140 0l24 40-40 18-14-20c-20 70-46 210-30 250H140c16-40-8-180-28-250l-14 20-32-18 24-40Z" fill="#6B6258"/>
+  <path d="M128 128h64v210c-10 18-54 18-64 0V128Z" fill="#C4A574" opacity=".85"/>
+  <text x="24" y="372" fill="#2C2420" font-size="16" font-family="Georgia, serif">Bandhgala</text>
+</svg>

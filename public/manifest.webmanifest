@@ -1,0 +1,17 @@
+{
+  "name": "StyleSphere",
+  "short_name": "StyleSphere",
+  "description": "AI nail studio and fashion designer consultations.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#FFFBF7",
+  "theme_color": "#FFFBF7",
+  "icons": [
+    {
+      "src": "/favicon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ]
+}
