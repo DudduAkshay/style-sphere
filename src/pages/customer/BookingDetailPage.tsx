@@ -8,6 +8,7 @@ import { Card } from '../../components/ui/Card'
 import { PageHeader } from '../../components/ui/PageHeader'
 import { StickyCta } from '../../components/ui/StickyCta'
 import { BOOKING_STATUS_LABELS } from '../../constants'
+import { callPath, canStartCall } from '../../lib/calls'
 import { consultationLabel, formatDate, formatINR, formatTime } from '../../lib/format'
 import { BookingService } from '../../services/bookingService'
 import { DesignerService } from '../../services/designerService'
@@ -28,9 +29,7 @@ export function BookingDetailPage() {
   }
 
   const activeBooking = booking
-  const canJoin =
-    (activeBooking.status === 'CONFIRMED' || activeBooking.status === 'IN_PROGRESS') &&
-    (activeBooking.type === 'VOICE' || activeBooking.type === 'VIDEO')
+  const canJoin = canStartCall(activeBooking)
   const canChat =
     activeBooking.status === 'CONFIRMED' ||
     activeBooking.status === 'IN_PROGRESS' ||
@@ -152,7 +151,7 @@ export function BookingDetailPage() {
       <h2 className="mt-6 font-display text-2xl">How it works</h2>
       <ol className="mt-3 space-y-3">
         {[
-          'Join the consultation at the scheduled time.',
+          'Join the scheduled chat or call at the booked time.',
           'Discuss your style, outfit or occasion.',
           'Receive personalized recommendations.',
         ].map((step, index) => (
@@ -170,10 +169,16 @@ export function BookingDetailPage() {
           <Button
             fullWidth
             onClick={() =>
-              navigate(booking.type === 'VIDEO' ? `/call/video/${booking.id}` : `/call/voice/${booking.id}`)
+              navigate(callPath('CUSTOMER', activeBooking.type === 'VOICE' ? 'VOICE' : 'VIDEO', activeBooking.id))
             }
           >
-            {booking.type === 'VIDEO' ? 'Join Video Call' : 'Join Voice Call'}
+            {activeBooking.type === 'VIDEO' ? 'Join Video Call' : 'Join Voice Call'}
+          </Button>
+        </StickyCta>
+      ) : canChat && activeBooking.type === 'CHAT' ? (
+        <StickyCta>
+          <Button fullWidth onClick={() => navigate(`/chat/${activeBooking.id}`)}>
+            Open Chat
           </Button>
         </StickyCta>
       ) : null}

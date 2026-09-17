@@ -232,7 +232,7 @@ export function DesignerProfilePage() {
           to={`/designers/${designer.id}/book?type=VIDEO`}
           className="inline-flex min-h-12 w-full items-center justify-center rounded-full bg-lavender text-sm font-semibold text-white"
         >
-          Book Consultation
+          Schedule a call
         </Link>
       </StickyCta>
     </div>

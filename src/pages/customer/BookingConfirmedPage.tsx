@@ -6,12 +6,14 @@ import { consultationLabel, formatDate, formatINR, formatTime } from '../../lib/
 import { BookingService } from '../../services/bookingService'
 import { DesignerService } from '../../services/designerService'
 import { useBookingStore } from '../../stores/bookingStore'
+import { usePaymentStore } from '../../stores/paymentStore'
 import { useUiStore } from '../../stores/uiStore'
 
 export function BookingConfirmedPage() {
   const { bookingId = '' } = useParams()
   const pushToast = useUiStore((state) => state.pushToast)
   useBookingStore((state) => state.bookings)
+  const payment = usePaymentStore((state) => state.lastPayment)
   const booking = BookingService.getById(bookingId)
   const designer = booking ? DesignerService.getById(booking.designerId) : undefined
 
@@ -35,7 +37,10 @@ export function BookingConfirmedPage() {
         <p className="mt-1 text-muted">
           {formatDate(booking.date)} · {formatTime(booking.startTime)} · {booking.duration} min
         </p>
-        <p className="mt-2 text-gold-deep">{formatINR(booking.total)} paid (simulated)</p>
+        <p className="mt-2 text-gold-deep">{formatINR(booking.total)} paid</p>
+        {payment?.methodLabel ? (
+          <p className="mt-1 text-xs text-muted">via {payment.methodLabel} · {payment.id}</p>
+        ) : null}
       </Card>
 
       <div className="mt-6 grid gap-2">

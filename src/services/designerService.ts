@@ -1,3 +1,4 @@
+import { STYLE_TO_SPECIALTIES } from '../constants'
 import { generateAvailableSlots, hasSlotsToday } from '../lib/slots'
 import { todayISO } from '../lib/format'
 import { useBookingStore } from '../stores/bookingStore'
@@ -9,10 +10,28 @@ import type {
   DesignerPortfolioItem,
   DesignerPricing,
   Review,
+  StylePreferenceId,
 } from '../types'
 
-function sortDesigners(list: Designer[], sort: DesignerFilters['sort']): Designer[] {
+export function designerMatchScore(designer: Designer, needs: StylePreferenceId[] = []): number {
+  if (needs.length === 0) return 0
+  return needs.reduce((score, need) => {
+    const specialties = STYLE_TO_SPECIALTIES[need] ?? []
+    const hits = specialties.filter((item) => designer.specialties.includes(item)).length
+    return score + hits
+  }, 0)
+}
+
+function sortDesigners(list: Designer[], sort: DesignerFilters['sort'], needs: StylePreferenceId[] = []): Designer[] {
   const copy = [...list]
+  if (sort === 'for_you' || (sort === 'recommended' && needs.length > 0)) {
+    return copy.sort(
+      (a, b) =>
+        designerMatchScore(b, needs) - designerMatchScore(a, needs) ||
+        Number(b.featured) - Number(a.featured) ||
+        b.rating - a.rating,
+    )
+  }
   switch (sort) {
     case 'rating':
       return copy.sort((a, b) => b.rating - a.rating)
@@ -38,8 +57,12 @@ export const DesignerService = {
     const { designers, availability } = useDesignerStore.getState()
     const bookings = useBookingStore.getState().bookings
     const query = filters.query?.trim().toLowerCase()
+    const needs = filters.needs ?? []
     const filtered = designers.filter((designer) => {
       if (filters.specialty && !designer.specialties.includes(filters.specialty)) return false
+      if (needs.length > 0 && filters.sort === 'for_you') {
+        if (designerMatchScore(designer, needs) === 0) return false
+      }
       if (filters.minRating && designer.rating < filters.minRating) return false
       if (filters.consultationType && filters.consultationType !== 'ALL') {
         if (!designer.pricing[filters.consultationType]) return false
@@ -65,7 +88,7 @@ export const DesignerService = {
       }
       return true
     })
-    return sortDesigners(filtered, filters.sort ?? 'recommended')
+    return sortDesigners(filtered, filters.sort ?? 'recommended', needs)
   },
 
   onlineCount(): number {

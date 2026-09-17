@@ -7,16 +7,22 @@ import { Button } from '../../components/ui/Button'
 import { EmptyState } from '../../components/ui/EmptyState'
 import { TextInput, Select } from '../../components/ui/Fields'
 import { PageHeader } from '../../components/ui/PageHeader'
-import { SPECIALTIES } from '../../constants'
-import { DesignerService } from '../../services/designerService'
+import { SPECIALTIES, STYLE_PREFERENCES } from '../../constants'
+import { designerMatchScore, DesignerService } from '../../services/designerService'
+import { PersonaService } from '../../services/personaService'
+import { useAuthStore } from '../../stores/authStore'
 import { useBookingStore } from '../../stores/bookingStore'
 import { useDesignerStore } from '../../stores/designerStore'
+import { usePersonaStore } from '../../stores/personaStore'
 import type { ConsultationType, DesignerFilters } from '../../types'
 
 export function ExplorePage() {
   const [params, setParams] = useSearchParams()
+  const user = useAuthStore((state) => state.user)
   useDesignerStore((state) => state.designers)
   useBookingStore((state) => state.bookings)
+  usePersonaStore((state) => state.personas)
+  const persona = user ? PersonaService.get(user.id) : undefined
   const [filtersOpen, setFiltersOpen] = useState(false)
 
   const query = params.get('q') ?? ''
@@ -25,7 +31,7 @@ export function ExplorePage() {
   const availability = (params.get('availability') as DesignerFilters['availability']) || 'any'
   const minRating = params.get('rating') ?? ''
   const maxPrice = params.get('price') ?? ''
-  const sort = (params.get('sort') as DesignerFilters['sort']) || 'recommended'
+  const sort = (params.get('sort') as DesignerFilters['sort']) || (persona?.stylePreferences.length ? 'for_you' : 'recommended')
 
   function patchParams(patch: Record<string, string | null>) {
     const next = new URLSearchParams(params)
@@ -44,12 +50,13 @@ export function ExplorePage() {
       availability,
       maxPrice: maxPrice ? Number(maxPrice) : undefined,
       sort,
+      needs: persona?.stylePreferences,
       consultationType:
         typeParam === 'CHAT' || typeParam === 'VOICE' || typeParam === 'VIDEO'
           ? (typeParam as ConsultationType)
           : 'ALL',
     }),
-    [query, specialty, minRating, availability, maxPrice, typeParam, sort],
+    [query, specialty, minRating, availability, maxPrice, typeParam, sort, persona?.stylePreferences],
   )
 
   const designers = DesignerService.list(filters)
@@ -119,6 +126,7 @@ export function ExplorePage() {
         aria-label="Sort"
       >
         <option value="recommended">Recommended</option>
+        <option value="for_you">For your style</option>
         <option value="rating">Top Rated</option>
         <option value="popular">Most Popular</option>
         <option value="price_asc">Price Low → High</option>
@@ -134,6 +142,26 @@ export function ExplorePage() {
         <h2 className="font-display text-[1.9rem] leading-tight md:text-[2.3rem]">Find Your Style Expert</h2>
         <p className="mt-1 text-sm text-muted">Search designers, specialties, and consultation styles.</p>
       </div>
+
+      {persona?.stylePreferences.length ? (
+        <div className="mb-4">
+          <p className="mb-2 text-xs font-semibold tracking-wide text-muted uppercase">Matched to your needs</p>
+          <div className="flex flex-wrap gap-2">
+            {persona.stylePreferences.map((id) => (
+              <span key={id} className="rounded-full bg-lavender-soft px-3 py-1 text-xs font-semibold text-lavender">
+                {STYLE_PREFERENCES.find((item) => item.id === id)?.label}
+              </span>
+            ))}
+            <button
+              type="button"
+              className="rounded-full border border-line px-3 py-1 text-xs font-semibold"
+              onClick={() => patchParams({ sort: sort === 'for_you' ? 'recommended' : 'for_you' })}
+            >
+              {sort === 'for_you' ? 'Showing matches' : 'Show my matches'}
+            </button>
+          </div>
+        </div>
+      ) : null}
 
       <div className="mb-4 flex gap-2">
         <TextInput
@@ -177,7 +205,12 @@ export function ExplorePage() {
       ) : (
         <div className="grid gap-3 md:grid-cols-2">
           {designers.map((designer) => (
-            <DesignerCard key={designer.id} designer={designer} to={`/designers/${designer.id}`} />
+            <DesignerCard
+              key={designer.id}
+              designer={designer}
+              to={`/designers/${designer.id}`}
+              matchScore={persona ? designerMatchScore(designer, persona.stylePreferences) : 0}
+            />
           ))}
         </div>
       )}

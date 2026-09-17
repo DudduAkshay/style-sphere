@@ -7,7 +7,7 @@ import { Avatar } from '../ui/Avatar'
 const links = [
   { to: '/home', label: 'Home' },
   { to: '/explore', label: 'Explore' },
-  { to: '/studio', label: 'Nail Studio' },
+  { to: '/messages', label: 'Messages' },
   { to: '/designers', label: 'Designers' },
   { to: '/bookings', label: 'Bookings' },
 ]

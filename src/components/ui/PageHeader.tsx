@@ -61,8 +61,8 @@ export function PageHeader({
             </button>
           ) : showMenu ? (
             <Link
-              to="/search"
-              aria-label="Search"
+              to={user?.role === 'DESIGNER' ? '/designer/bookings' : '/search'}
+              aria-label={user?.role === 'DESIGNER' ? 'Bookings' : 'Search'}
               className="inline-flex h-11 w-11 items-center justify-center rounded-full bg-cream text-ink"
             >
               <Search size={18} />
@@ -76,15 +76,17 @@ export function PageHeader({
           <div className="flex min-w-11 items-center justify-end gap-1">
             {action ?? (
               <>
+                {user?.role === 'CUSTOMER' ? (
+                  <Link
+                    to="/favorites"
+                    aria-label="Favorites"
+                    className="inline-flex h-11 w-11 items-center justify-center rounded-full bg-cream text-ink"
+                  >
+                    <Heart size={17} />
+                  </Link>
+                ) : null}
                 <Link
-                  to="/favorites"
-                  aria-label="Favorites"
-                  className="inline-flex h-11 w-11 items-center justify-center rounded-full bg-cream text-ink"
-                >
-                  <Heart size={17} />
-                </Link>
-                <Link
-                  to="/notifications"
+                  to={user?.role === 'DESIGNER' ? '/designer/notifications' : '/notifications'}
                   aria-label="Notifications"
                   className="relative inline-flex h-11 w-11 items-center justify-center rounded-full bg-cream text-ink"
                 >

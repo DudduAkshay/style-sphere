@@ -14,10 +14,12 @@ export function DesignerCard({
   designer,
   to,
   compact,
+  matchScore,
 }: {
   designer: Designer
   to: string
   compact?: boolean
+  matchScore?: number
 }) {
   const user = useAuthStore((state) => state.user)
   useFavoritesStore((state) => state.favorites)
@@ -97,6 +99,7 @@ export function DesignerCard({
             <Badge tone={designer.online ? 'success' : 'muted'}>
               {designer.online ? 'Online' : designer.location}
             </Badge>
+            {matchScore ? <Badge tone="lavender">Matches your style</Badge> : null}
           </div>
           <div className="mt-2 flex items-center gap-3 text-[11px] text-muted">
             <span className="inline-flex items-center gap-1">

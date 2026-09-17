@@ -11,24 +11,6 @@ export type BookingStatus =
   | 'COMPLETED'
   | 'NO_SHOW'
 
-export type NailArtCategory =
-  | 'Minimal'
-  | 'Elegant'
-  | 'Trendy'
-  | 'Glitter'
-  | 'Bridal'
-  | 'Party'
-
-export type SkinToneId = 'fair' | 'light' | 'medium' | 'tan' | 'deep'
-
-export type NailOccasion =
-  | 'Everyday'
-  | 'Work'
-  | 'Date Night'
-  | 'Festive'
-  | 'Bridal'
-  | 'Party'
-
 export type Weekday =
   | 'monday'
   | 'tuesday'
@@ -56,6 +38,45 @@ export interface User {
   password: string
   avatarUrl: string
   phone?: string
+}
+
+export type ComplexionId = 'fair' | 'light' | 'medium' | 'wheatish' | 'tan' | 'deep'
+
+export type StylePreferenceId =
+  | 'casual'
+  | 'work'
+  | 'traditional'
+  | 'western'
+  | 'bridal'
+  | 'party'
+  | 'minimal'
+  | 'street'
+  | 'sustainable'
+  | 'vacation'
+
+export interface CustomerPersona {
+  userId: string
+  name: string
+  age: number
+  complexion: ComplexionId
+  stylePreferences: StylePreferenceId[]
+  photoUrl: string
+  updatedAt: string
+}
+
+export interface DesignerPersona {
+  userId: string
+  name: string
+  photoUrl: string
+  title: string
+  city: string
+  yearsExperience: number
+  languages: string[]
+  specialties: string[]
+  styleFocus: StylePreferenceId[]
+  bio: string
+  aboutStudio: string
+  updatedAt: string
 }
 
 export interface TimeRange {
@@ -113,77 +134,6 @@ export interface Designer {
   clientsServed: number
 }
 
-export interface Outfit {
-  id: string
-  customerId: string
-  imageUrl: string
-  createdAt: string
-}
-
-export interface NailColor {
-  id: string
-  name: string
-  hex: string
-  matchScore: number
-  description: string
-}
-
-export type NailPattern =
-  | 'french'
-  | 'dots'
-  | 'marble'
-  | 'glitter'
-  | 'floral'
-  | 'solid'
-  | 'chrome'
-  | 'line'
-
-export interface NailArtDesign {
-  id: string
-  name: string
-  category: NailArtCategory
-  imageUrl: string
-  matchingColorId: string
-  accentHex?: string
-  style: string
-  matchScore: number
-  pattern: NailPattern
-  occasions: NailOccasion[]
-  preferredTones: SkinToneId[]
-  skinToneScores: Record<SkinToneId, number>
-}
-
-export interface SkinTone {
-  id: SkinToneId
-  label: string
-  hex: string
-  handImageUrl: string
-}
-
-export interface NailRecommendationProfile {
-  designId: string
-  occasions: NailOccasion[]
-  skinToneScores: Record<SkinToneId, number>
-}
-
-export interface NailColorRecommendationProfile {
-  colorId: string
-  occasions: NailOccasion[]
-  skinToneScores: Record<SkinToneId, number>
-}
-
-export interface NailLook {
-  id: string
-  customerId: string
-  name: string
-  outfitId?: string
-  outfitImageUrl?: string
-  colorId: string
-  designId: string
-  skinTone: SkinToneId
-  createdAt: string
-}
-
 export interface Booking {
   id: string
   customerId: string
@@ -198,6 +148,9 @@ export interface Booking {
   total: number
   status: BookingStatus
   note?: string
+  designerNotes?: string
+  consultationStartedAt?: string
+  consultationEndedAt?: string
   createdAt: string
 }
 
@@ -214,8 +167,51 @@ export interface ChatMessage {
   senderId: string
   text: string
   attachmentName?: string
+  fromAI?: boolean
   createdAt: string
 }
+
+export type FashionOrderStatus =
+  | 'NEW'
+  | 'ACCEPTED'
+  | 'DESIGNING'
+  | 'AWAITING_APPROVAL'
+  | 'IN_PROGRESS'
+  | 'READY'
+  | 'COMPLETED'
+  | 'CANCELLED'
+
+export interface FashionOrder {
+  id: string
+  designerId: string
+  customerId: string
+  title: string
+  serviceType: string
+  referenceImageUrl?: string
+  orderDate: string
+  deliveryDate: string
+  total: number
+  advance: number
+  status: FashionOrderStatus
+  notes: string
+  progressNotes: string[]
+  previewImageUrl?: string
+  createdAt: string
+}
+
+export type CallInviteStatus = 'ringing' | 'accepted' | 'declined' | 'ended' | 'cancelled'
+
+export interface CallInvite {
+  id: string
+  bookingId: string
+  type: 'VOICE' | 'VIDEO'
+  fromUserId: string
+  toUserId: string
+  status: CallInviteStatus
+  createdAt: string
+}
+
+export type PaymentMethod = 'UPI' | 'CARD' | 'NETBANKING' | 'WALLET'
 
 export interface Payment {
   id: string
@@ -225,6 +221,8 @@ export interface Payment {
   currency: 'INR'
   status: 'PENDING' | 'SUCCESS' | 'FAILED'
   provider: 'mock'
+  method?: PaymentMethod
+  methodLabel?: string
   createdAt: string
 }
 
@@ -233,7 +231,7 @@ export interface EarningTransaction {
   designerId: string
   bookingId: string
   amount: number
-  type: ConsultationType
+  type: ConsultationType | 'REFUND' | 'FEE' | 'EXPENSE'
   status: 'COMPLETED' | 'PENDING_PAYOUT'
   createdAt: string
   label: string
@@ -247,15 +245,8 @@ export interface Review {
   rating: number
   text: string
   createdAt: string
-}
-
-export interface OutfitAnalysis {
-  dominantColors: { name: string; hex: string }[]
-  style: string
-  pattern: string
-  occasion: string
-  vibe: string
-  recommendedNailTones: string[]
+  serviceType?: ConsultationType
+  reply?: string
 }
 
 export interface TimeSlot {
@@ -266,6 +257,8 @@ export interface TimeSlot {
 export interface BookingDraft {
   designerId: string
   type: ConsultationType
+  packageId: string
+  packageName: string
   duration: number
   date: string
   startTime: string
@@ -283,10 +276,11 @@ export interface DesignerFilters {
   availability?: 'any' | 'today' | 'online'
   consultationType?: ConsultationType | 'ALL'
   query?: string
-  sort?: 'recommended' | 'rating' | 'popular' | 'price_asc' | 'available'
+  sort?: 'recommended' | 'rating' | 'popular' | 'price_asc' | 'available' | 'for_you'
+  needs?: StylePreferenceId[]
 }
 
-export type FavoriteType = 'designer' | 'nailDesign' | 'look'
+export type FavoriteType = 'designer'
 
 export interface Favorite {
   id: string
@@ -302,6 +296,10 @@ export type NotificationKind =
   | 'payment'
   | 'reminder'
   | 'recommendation'
+  | 'call'
+  | 'order'
+  | 'review'
+  | 'system'
 
 export interface AppNotification {
   id: string

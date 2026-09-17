@@ -5,6 +5,7 @@ import { Field, TextArea, TextInput } from '../../components/ui/Fields'
 import { PageHeader } from '../../components/ui/PageHeader'
 import { AuthService } from '../../services/authService'
 import { DesignerService } from '../../services/designerService'
+import { PersonaService } from '../../services/personaService'
 import { useAuthStore } from '../../stores/authStore'
 import { useDesignerStore } from '../../stores/designerStore'
 import { useUiStore } from '../../stores/uiStore'
@@ -28,11 +29,23 @@ export function DesignerProfileManagePage() {
     <div>
       <PageHeader title="Profile" showMenu />
       <div className="mb-4 grid grid-cols-2 gap-2">
-        <button type="button" className="rounded-full border border-line bg-cream py-3 text-sm font-semibold" onClick={() => navigate('/designer/availability')}>
-          Availability
+        <button type="button" className="rounded-full border border-line bg-cream py-3 text-sm font-semibold" onClick={() => navigate('/designer/onboarding?edit=1')}>
+          Studio persona
         </button>
         <button type="button" className="rounded-full border border-line bg-cream py-3 text-sm font-semibold" onClick={() => navigate('/designer/earnings')}>
           Earnings
+        </button>
+        <button type="button" className="rounded-full border border-line bg-cream py-3 text-sm font-semibold" onClick={() => navigate('/designer/orders')}>
+          Orders
+        </button>
+        <button type="button" className="rounded-full border border-line bg-cream py-3 text-sm font-semibold" onClick={() => navigate('/designer/reviews')}>
+          Reviews
+        </button>
+        <button type="button" className="rounded-full border border-line bg-cream py-3 text-sm font-semibold" onClick={() => navigate('/designer/clients')}>
+          Clients
+        </button>
+        <button type="button" className="rounded-full border border-line bg-cream py-3 text-sm font-semibold" onClick={() => navigate('/designer/settings')}>
+          Settings
         </button>
       </div>
       <div className="space-y-4">
@@ -78,11 +91,22 @@ export function DesignerProfileManagePage() {
       </Button>
       <Button
         className="mt-3"
+        fullWidth
+        onClick={async () => {
+          const next = await AuthService.switchPortal('CUSTOMER')
+          pushToast(`Switched to Customer Portal as ${next.name.split(' ')[0]}`, 'success')
+          navigate(PersonaService.startPath(next), { replace: true })
+        }}
+      >
+        Switch Portal
+      </Button>
+      <Button
+        className="mt-3"
         variant="secondary"
         fullWidth
         onClick={async () => {
           await AuthService.logout()
-          navigate('/login', { replace: true })
+          navigate('/', { replace: true })
         }}
       >
         Sign out

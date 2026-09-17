@@ -1,13 +1,17 @@
+import { BANKS, PAYMENT_METHODS, WALLETS } from '../constants'
 import { createId, wait } from '../lib/format'
 import { usePaymentStore } from '../stores/paymentStore'
-import type { BookingDraft, Payment } from '../types'
+import type { BookingDraft, Payment, PaymentMethod } from '../types'
 
 export const PaymentService = {
-  async charge(draft: BookingDraft): Promise<Payment> {
+  async charge(
+    draft: BookingDraft,
+    input: { method: PaymentMethod; methodLabel: string },
+  ): Promise<Payment> {
     usePaymentStore.getState().setDraft(draft)
     usePaymentStore.getState().setStatus('loading')
     try {
-      await wait(1400)
+      await wait(1600)
       if (draft.total <= 0) {
         throw new Error('Invalid payment amount.')
       }
@@ -17,6 +21,8 @@ export const PaymentService = {
         currency: 'INR',
         status: 'SUCCESS',
         provider: 'mock',
+        method: input.method,
+        methodLabel: input.methodLabel,
         createdAt: new Date().toISOString(),
       }
       usePaymentStore.getState().setPayment(payment)
@@ -28,4 +34,11 @@ export const PaymentService = {
       throw new Error(message)
     }
   },
+
+  methodHint(method: PaymentMethod) {
+    return PAYMENT_METHODS.find((item) => item.id === method)?.hint ?? ''
+  },
+
+  banks: BANKS,
+  wallets: WALLETS,
 }

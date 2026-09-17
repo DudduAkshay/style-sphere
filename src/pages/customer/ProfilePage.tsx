@@ -5,27 +5,33 @@ import {
   Heart,
   HelpCircle,
   LogOut,
+  MessageCircle,
   Settings,
-  Sparkles,
+  UserRound,
 } from 'lucide-react'
 import { Link, useNavigate } from 'react-router-dom'
 import { Avatar } from '../../components/ui/Avatar'
 import { Button } from '../../components/ui/Button'
 import { Card } from '../../components/ui/Card'
 import { PageHeader } from '../../components/ui/PageHeader'
+import { COMPLEXIONS, STYLE_PREFERENCES } from '../../constants'
 import { AuthService } from '../../services/authService'
+import { BookingService } from '../../services/bookingService'
 import { FavoritesService } from '../../services/favoritesService'
 import { NotificationService } from '../../services/notificationService'
+import { PersonaService } from '../../services/personaService'
 import { useAuthStore } from '../../stores/authStore'
+import { useBookingStore } from '../../stores/bookingStore'
 import { useFavoritesStore } from '../../stores/favoritesStore'
-import { useNailStudioStore } from '../../stores/nailStudioStore'
 import { useNotificationStore } from '../../stores/notificationStore'
+import { usePersonaStore } from '../../stores/personaStore'
 import { useUiStore } from '../../stores/uiStore'
 
 const links = [
+  { to: '/onboarding?edit=1', label: 'Personal details', icon: UserRound, hint: 'Photo, age, complexion, and style' },
   { to: '/bookings', label: 'My Bookings', icon: CalendarCheck, hint: 'Upcoming and past consultations' },
-  { to: '/studio/looks', label: 'Saved Looks', icon: Sparkles, hint: 'Nail looks from the studio' },
-  { to: '/favorites', label: 'Favorites', icon: Heart, hint: 'Designers and designs you love' },
+  { to: '/messages', label: 'Messages', icon: MessageCircle, hint: 'Chats and scheduled calls' },
+  { to: '/favorites', label: 'Favorites', icon: Heart, hint: 'Designers you love' },
   { to: '/notifications', label: 'Notifications', icon: Bell, hint: 'Booking and style updates' },
 ]
 
@@ -35,14 +41,15 @@ export function ProfilePage() {
   const pushToast = useUiStore((state) => state.pushToast)
   useFavoritesStore((state) => state.favorites)
   useNotificationStore((state) => state.notifications)
-  const looks = useNailStudioStore((state) => state.savedLooks).filter(
-    (look) => look.customerId === user?.id,
-  )
+  useBookingStore((state) => state.bookings)
+  usePersonaStore((state) => state.personas)
 
   if (!user) return null
 
   const favoritesCount = FavoritesService.list(user.id).length
   const unread = NotificationService.unreadCount(user.id)
+  const bookingsCount = BookingService.listForCustomer(user.id).length
+  const persona = PersonaService.get(user.id)
 
   return (
     <div>
@@ -60,11 +67,34 @@ export function ProfilePage() {
         </div>
       </Card>
 
+      {persona ? (
+        <Card className="mt-3 p-4">
+          <div className="flex items-start justify-between gap-3">
+            <div>
+              <p className="text-xs font-semibold tracking-wide text-muted uppercase">Style profile</p>
+              <p className="mt-1 text-sm font-semibold">{persona.name || user.name}</p>
+              <p className="mt-1 text-sm">
+                Age {persona.age} · {COMPLEXIONS.find((item) => item.id === persona.complexion)?.label}
+              </p>
+              <p className="mt-1 text-xs text-muted">
+                {persona.stylePreferences
+                  .map((id) => STYLE_PREFERENCES.find((item) => item.id === id)?.label)
+                  .filter(Boolean)
+                  .join(' · ')}
+              </p>
+            </div>
+            <Link to="/onboarding?edit=1" className="text-sm font-semibold text-lavender">
+              Edit
+            </Link>
+          </div>
+        </Card>
+      ) : null}
+
       <section className="mt-5">
         <h3 className="mb-2 text-xs font-semibold tracking-wide text-muted uppercase">Overview</h3>
         <div className="grid grid-cols-3 gap-2">
           {[
-            { label: 'Looks', value: looks.length, to: '/studio/looks' },
+            { label: 'Bookings', value: bookingsCount, to: '/bookings' },
             { label: 'Favorites', value: favoritesCount, to: '/favorites' },
             { label: 'Alerts', value: unread, to: '/notifications' },
           ].map((item) => (
@@ -108,7 +138,7 @@ export function ProfilePage() {
           {
             label: 'Payment Methods',
             icon: CreditCard,
-            onClick: () => pushToast('Mock wallet ready for Razorpay / Stripe later', 'info'),
+            onClick: () => navigate('/explore'),
           },
           {
             label: 'Preferences',
@@ -139,12 +169,23 @@ export function ProfilePage() {
       </section>
 
       <Button
+        className="mt-4"
+        fullWidth
+        onClick={async () => {
+          const next = await AuthService.switchPortal('DESIGNER')
+          pushToast(`Switched to Designer Portal as ${next.name.split(' ')[0]}`, 'success')
+          navigate(PersonaService.startPath(next), { replace: true })
+        }}
+      >
+        Switch Portal
+      </Button>
+      <Button
         className="mt-8"
         variant="secondary"
         fullWidth
         onClick={async () => {
           await AuthService.logout()
-          navigate('/login', { replace: true })
+          navigate('/', { replace: true })
         }}
       >
         <LogOut size={16} /> Sign out

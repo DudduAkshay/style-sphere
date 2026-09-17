@@ -1,10 +1,15 @@
 import {
+  Bell,
   CalendarCheck,
   Clock3,
   Inbox,
   LayoutDashboard,
   MessageCircle,
+  Package,
+  Settings,
+  Star,
   UserRound,
+  Users,
   Wallet,
 } from 'lucide-react'
 import { NavLink } from 'react-router-dom'
@@ -13,15 +18,20 @@ import { FloralDecor } from '../ui/FloralDecor'
 const mobileItems = [
   { to: '/designer', label: 'Dashboard', icon: LayoutDashboard, end: true },
   { to: '/designer/bookings', label: 'Bookings', icon: CalendarCheck, end: false },
-  { to: '/designer/requests', label: 'Requests', icon: Inbox, end: false },
+  { to: '/designer/orders', label: 'Orders', icon: Package, end: false },
   { to: '/designer/messages', label: 'Messages', icon: MessageCircle, end: false },
   { to: '/designer/profile', label: 'Profile', icon: UserRound, end: false },
 ]
 
 const desktopItems = [
   ...mobileItems,
+  { to: '/designer/requests', label: 'Requests', icon: Inbox, end: false },
+  { to: '/designer/clients', label: 'Clients', icon: Users, end: false },
+  { to: '/designer/reviews', label: 'Reviews', icon: Star, end: false },
   { to: '/designer/availability', label: 'Availability', icon: Clock3, end: false },
   { to: '/designer/earnings', label: 'Earnings', icon: Wallet, end: false },
+  { to: '/designer/notifications', label: 'Alerts', icon: Bell, end: false },
+  { to: '/designer/settings', label: 'Settings', icon: Settings, end: false },
 ]
 
 export function DesignerNav() {

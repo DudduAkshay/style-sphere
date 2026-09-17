@@ -1,5 +1,6 @@
 import { useState, type FormEvent } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
+import { AuthBack } from '../../components/auth/AuthBack'
 import { Button } from '../../components/ui/Button'
 import { Card } from '../../components/ui/Card'
 import { Field, TextInput } from '../../components/ui/Fields'
@@ -19,7 +20,7 @@ export function SignupPage() {
     setError(null)
     try {
       await AuthService.signup(name, email, password)
-      navigate('/home', { replace: true })
+      navigate('/onboarding', { replace: true, state: { fromSignup: true } })
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Could not create account.')
     } finally {
@@ -29,8 +30,12 @@ export function SignupPage() {
 
   return (
     <Card className="p-6">
-      <h1 className="font-display text-3xl">Join StyleSphere</h1>
-      <p className="mt-1 text-sm text-muted">Create a customer account to try Nail Studio and book designers.</p>
+      <AuthBack to="/" label="Back to welcome" />
+      <p className="text-[11px] tracking-[0.18em] text-gold-deep uppercase">Step 1 of 2</p>
+      <h1 className="mt-2 font-display text-3xl">Create your account</h1>
+      <p className="mt-1 text-sm text-muted">
+        After this, you’ll add your photo, age, complexion, and style preferences.
+      </p>
       <form className="mt-6 space-y-4" onSubmit={submit}>
         <Field label="Full name">
           <TextInput required value={name} onChange={(event) => setName(event.target.value)} />
@@ -54,7 +59,7 @@ export function SignupPage() {
         </Field>
         {error ? <p className="text-sm text-danger">{error}</p> : null}
         <Button type="submit" fullWidth loading={loading}>
-          Create account
+          Continue to your details
         </Button>
       </form>
       <p className="mt-5 text-center text-sm text-muted">

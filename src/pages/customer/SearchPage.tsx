@@ -15,7 +15,7 @@ const suggestions = [
   { label: 'Party Styling', href: '/explore?specialty=Party%20Styling' },
   { label: 'Video consultation', href: '/explore?type=VIDEO' },
   { label: 'Online now', href: '/explore?availability=online' },
-  { label: 'Nail Studio', href: '/studio' },
+  { label: 'Voice call', href: '/explore?type=VOICE' },
 ]
 
 export function SearchPage() {

@@ -7,6 +7,7 @@ interface BookingState {
   bookings: Booking[]
   upsert: (booking: Booking) => void
   setStatus: (id: string, status: BookingStatus) => void
+  patch: (id: string, patch: Partial<Booking>) => void
 }
 
 export const useBookingStore = create<BookingState>()(
@@ -25,6 +26,10 @@ export const useBookingStore = create<BookingState>()(
       setStatus: (id, status) =>
         set((state) => ({
           bookings: state.bookings.map((item) => (item.id === id ? { ...item, status } : item)),
+        })),
+      patch: (id, patch) =>
+        set((state) => ({
+          bookings: state.bookings.map((item) => (item.id === id ? { ...item, ...patch } : item)),
         })),
     }),
     { name: 'ss-bookings' },

@@ -2,6 +2,7 @@ import { BOOKING_STATUSES, SERVICE_FEE_INR } from '../constants'
 import { createId, wait } from '../lib/format'
 import { useBookingStore } from '../stores/bookingStore'
 import { useEarningsStore } from '../stores/earningsStore'
+import { NotificationService } from './notificationService'
 import type { Booking, BookingDraft, BookingStatus } from '../types'
 
 export const BookingService = {
@@ -45,12 +46,28 @@ export const BookingService = {
     return booking
   },
 
+  async patch(id: string, patch: Partial<Booking>): Promise<Booking> {
+    await wait(200)
+    const current = this.getById(id)
+    if (!current) throw new Error('Booking not found.')
+    const updated = { ...current, ...patch, id }
+    useBookingStore.getState().upsert(updated)
+    return updated
+  },
+
   async setStatus(id: string, status: BookingStatus): Promise<Booking> {
     await wait(400)
     const current = this.getById(id)
     if (!current) throw new Error('Booking not found.')
-    useBookingStore.getState().setStatus(id, status)
-    const updated = { ...current, status }
+    const extra: Partial<Booking> = { status }
+    if (status === BOOKING_STATUSES.IN_PROGRESS && !current.consultationStartedAt) {
+      extra.consultationStartedAt = new Date().toISOString()
+    }
+    if (status === BOOKING_STATUSES.COMPLETED) {
+      extra.consultationEndedAt = new Date().toISOString()
+    }
+    const updated = { ...current, ...extra }
+    useBookingStore.getState().upsert(updated)
     if (status === BOOKING_STATUSES.COMPLETED) {
       useEarningsStore.getState().addFromBooking(updated)
     }
@@ -58,7 +75,15 @@ export const BookingService = {
   },
 
   async accept(id: string) {
-    return this.setStatus(id, BOOKING_STATUSES.CONFIRMED)
+    const booking = await this.setStatus(id, BOOKING_STATUSES.CONFIRMED)
+    NotificationService.push({
+      userId: booking.customerId,
+      kind: 'booking',
+      title: 'Booking confirmed',
+      body: 'Your designer accepted the consultation request.',
+      href: `/bookings/${booking.id}`,
+    })
+    return booking
   },
 
   async reject(id: string) {
@@ -75,5 +100,9 @@ export const BookingService = {
 
   async complete(id: string) {
     return this.setStatus(id, BOOKING_STATUSES.COMPLETED)
+  },
+
+  async reschedule(id: string, date: string, startTime: string, endTime: string) {
+    return this.patch(id, { date, startTime, endTime, status: BOOKING_STATUSES.CONFIRMED })
   },
 }

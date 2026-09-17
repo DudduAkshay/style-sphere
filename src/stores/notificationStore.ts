@@ -5,6 +5,7 @@ import type { AppNotification } from '../types'
 
 interface NotificationState {
   notifications: AppNotification[]
+  push: (item: AppNotification) => void
   markRead: (id: string) => void
   markAllRead: (userId: string) => void
   unreadCount: (userId: string) => number
@@ -15,6 +16,7 @@ export const useNotificationStore = create<NotificationState>()(
   persist(
     (set, get) => ({
       notifications: mockNotifications,
+      push: (item) => set((state) => ({ notifications: [item, ...state.notifications] })),
       markRead: (id) =>
         set((state) => ({
           notifications: state.notifications.map((item) =>
