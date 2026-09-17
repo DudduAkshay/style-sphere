@@ -1,75 +1,68 @@
+import { LiveKitCallService } from './livekitCallService'
 import { useCallStore } from '../stores/callStore'
 import type { CallStatus } from '../types'
 
-let timer: number | undefined
-let connectTimer: number | undefined
-
-function clearTimers() {
-  if (timer) window.clearInterval(timer)
-  if (connectTimer) window.clearTimeout(connectTimer)
-  timer = undefined
-  connectTimer = undefined
-}
-
 export const VideoCallService = {
-  async join(bookingId: string): Promise<void> {
-    clearTimers()
-    useCallStore.getState().patchVideo({
-      bookingId,
-      status: 'connecting',
-      muted: false,
-      speakerOn: true,
-      cameraOn: true,
-      startedAt: null,
-      durationSeconds: 0,
-    })
-    connectTimer = window.setTimeout(() => {
-      useCallStore.getState().patchVideo({
-        status: 'connected',
-        startedAt: Date.now(),
-      })
-      timer = window.setInterval(() => {
-        const session = useCallStore.getState().video
-        if (session.status !== 'connected' || !session.startedAt) return
-        useCallStore.getState().patchVideo({
-          durationSeconds: Math.floor((Date.now() - session.startedAt) / 1000),
-        })
-      }, 1000)
-    }, 1800)
-  },
-
   prepare(bookingId: string) {
     useCallStore.getState().patchVideo({
       bookingId,
       status: 'waiting',
       durationSeconds: 0,
       startedAt: null,
+      error: null,
     })
   },
 
+  bindElements(localVideo: HTMLVideoElement | null, remoteVideo: HTMLVideoElement | null) {
+    LiveKitCallService.bindElements({ localVideo, remoteVideo })
+  },
+
+  async join(bookingId: string): Promise<void> {
+    try {
+      await LiveKitCallService.join(bookingId, 'VIDEO', 'join')
+    } catch (error) {
+      useCallStore.getState().patchVideo({
+        status: 'ended',
+        error: error instanceof Error ? error.message : 'Video call failed',
+      })
+      throw error
+    }
+  },
+
+  async accept(bookingId: string): Promise<void> {
+    await LiveKitCallService.accept(bookingId, 'VIDEO')
+  },
+
+  async reject(bookingId: string): Promise<void> {
+    await LiveKitCallService.reject(bookingId, 'VIDEO')
+  },
+
+  async miss(bookingId: string): Promise<void> {
+    await LiveKitCallService.miss(bookingId, 'VIDEO')
+  },
+
   toggleMute() {
-    const session = useCallStore.getState().video
-    useCallStore.getState().patchVideo({ muted: !session.muted })
+    void LiveKitCallService.toggleMute('VIDEO')
   },
 
   toggleCamera() {
-    const session = useCallStore.getState().video
-    useCallStore.getState().patchVideo({ cameraOn: !session.cameraOn })
+    void LiveKitCallService.toggleCamera()
   },
 
   toggleSpeaker() {
-    const session = useCallStore.getState().video
-    useCallStore.getState().patchVideo({ speakerOn: !session.speakerOn })
+    LiveKitCallService.toggleSpeaker('VIDEO')
   },
 
   async leave(): Promise<void> {
-    clearTimers()
-    useCallStore.getState().patchVideo({ status: 'ended' })
+    await LiveKitCallService.leave('VIDEO')
   },
 
   reset() {
-    clearTimers()
-    useCallStore.getState().resetVideo()
+    void LiveKitCallService.reset('VIDEO')
+  },
+
+  softDisconnect() {
+    void LiveKitCallService.softDisconnect()
   },
 
   getStatus(): CallStatus {

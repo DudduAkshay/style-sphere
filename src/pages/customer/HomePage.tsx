@@ -5,25 +5,30 @@ import {
   MessageCircle,
   Phone,
   ShieldCheck,
+  Sparkles,
   Star,
   Video,
 } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import { DesignerCard } from '../../components/designers/DesignerCard'
+import { HandPreview } from '../../components/nails/HandPreview'
 import { FloralDecor } from '../../components/ui/FloralDecor'
 import { PageHeader } from '../../components/ui/PageHeader'
 import { Stars } from '../../components/ui/Stars'
 import { DISCOVERY_CATEGORIES } from '../../constants'
+import { mockNailColors } from '../../data/mock'
 import { formatINR } from '../../lib/format'
 import { DesignerService } from '../../services/designerService'
+import { NailRecommendationService } from '../../services/nailRecommendationService'
 import { useAuthStore } from '../../stores/authStore'
 import { useDesignerStore } from '../../stores/designerStore'
+import { useNailStudioStore } from '../../stores/nailStudioStore'
 
 const howSteps = [
   { title: 'Find Your Expert', body: 'Browse verified stylists by specialty, price, and availability.' },
-  { title: 'Choose Chat, Voice, or Video', body: 'Pick the consultation style that fits your moment.' },
-  { title: 'Schedule the Call', body: 'Select a duration and slot from the designer’s live availability.' },
-  { title: 'Connect and Get Styled', body: 'Message, join the call, and leave with a clearer look.' },
+  { title: 'Choose Your Consultation', body: 'Pick chat, voice, or video — whatever fits your moment.' },
+  { title: 'Book Your Time', body: 'Select a duration and slot generated from real availability.' },
+  { title: 'Get Styled', body: 'Join your session and leave with a clearer, more confident look.' },
 ]
 
 const trustItems = [
@@ -36,24 +41,28 @@ const trustItems = [
 ]
 
 const inspiration = [
+  { title: 'Trending Nail Looks', to: '/studio', image: '/images/nails/designs/french-lilac.svg' },
   { title: 'Popular Styling', to: '/explore', image: '/images/portfolio/blush-drape.svg' },
   { title: 'Bridal Inspiration', to: '/explore?specialty=Bridal%20Fashion', image: '/images/portfolio/ivory-lehenga.svg' },
   { title: 'Party Looks', to: '/explore?specialty=Party%20Styling', image: '/images/portfolio/cocktail.svg' },
-  { title: 'Wardrobe Edits', to: '/explore?specialty=Wardrobe%20Consultation', image: '/images/portfolio/ivory-blazer.svg' },
 ]
 
 export function HomePage() {
   const user = useAuthStore((state) => state.user)
+  const skinTone = useNailStudioStore((state) => state.skinTone)
+  const occasion = useNailStudioStore((state) => state.occasion)
   useDesignerStore((state) => state.designers)
   const online = DesignerService.list({ availability: 'online', sort: 'available' })
   const featured = DesignerService.featured()
   const reviews = DesignerService.allReviews().slice(0, 4)
   const onlineCount = DesignerService.onlineCount()
+  const trendingNails = NailRecommendationService.designs(skinTone, occasion).slice(0, 10)
 
   return (
     <div className="space-y-12 md:space-y-16">
       <PageHeader title="Home" showMenu />
 
+      {/* Hero */}
       <section className="relative overflow-hidden rounded-[1.75rem] border border-lavender/15 bg-[linear-gradient(145deg,#fde7ed_0%,#fffbf7_48%,#f8ebe4_100%)] px-5 py-8 md:px-10 md:py-14">
         <FloralDecor className="pointer-events-none absolute -right-8 -top-6 h-36 w-44 opacity-60" />
         <div className="relative z-10 grid gap-8 md:grid-cols-[1.1fr_0.9fr] md:items-center">
@@ -67,21 +76,21 @@ export function HomePage() {
               Your Sphere.
             </h2>
             <p className="mt-4 max-w-md text-sm leading-relaxed text-muted md:text-base">
-              Book fashion designers for chat, voice, and video consultations
-              {user ? `, ${user.name.split(' ')[0]}` : ''}. Schedule a call, then join when it is time.
+              Discover your perfect look, explore beauty inspiration, and connect with fashion experts who understand your style
+              {user ? `, ${user.name.split(' ')[0]}` : ''}.
             </p>
             <div className="mt-6 flex flex-wrap gap-3">
               <Link
-                to="/explore"
+                to="/wardrobe"
                 className="inline-flex min-h-12 items-center justify-center rounded-full bg-lavender px-6 text-sm font-semibold text-white shadow-[0_8px_20px_rgba(233,87,120,0.22)]"
               >
-                Explore Experts
+                Open Digital Wardrobe
               </Link>
               <Link
-                to="/explore?type=VIDEO"
+                to="/explore"
                 className="inline-flex min-h-12 items-center justify-center rounded-full border border-line bg-cream px-6 text-sm font-semibold text-ink"
               >
-                Schedule a video call
+                Explore Experts
               </Link>
             </div>
           </div>
@@ -96,6 +105,7 @@ export function HomePage() {
         </div>
       </section>
 
+      {/* Online experts */}
       <section>
         <div className="mb-4 flex items-end justify-between gap-3">
           <div>
@@ -114,14 +124,16 @@ export function HomePage() {
         </div>
       </section>
 
+      {/* Quick services */}
       <section>
-        <h3 className="font-display text-[1.85rem]">Book a consultation</h3>
-        <p className="mt-1 text-sm text-muted">Clients schedule. Designers join the call.</p>
-        <div className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+        <h3 className="font-display text-[1.85rem]">Quick Services</h3>
+        <p className="mt-1 text-sm text-muted">Two core modules — nails and designer consultations.</p>
+        <div className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
           {[
-            { to: '/explore?type=CHAT', icon: MessageCircle, title: 'Chat', body: 'Message a stylist with photos and notes.' },
-            { to: '/explore?type=VOICE', icon: Phone, title: 'Voice call', body: 'Schedule a phone-style styling session.' },
-            { to: '/explore?type=VIDEO', icon: Video, title: 'Video call', body: 'Live try-on advice on camera.' },
+            { to: '/studio', icon: Sparkles, title: 'AI Nail Studio', body: 'Find nails that match your outfit.' },
+            { to: '/explore', icon: Star, title: 'Designer Consultation', body: 'Talk to a fashion expert.' },
+            { to: '/explore?type=VIDEO', icon: Video, title: 'Video Styling', body: 'Get personalized styling advice.' },
+            { to: '/explore?type=CHAT', icon: MessageCircle, title: 'Chat With Expert', body: 'Quick style guidance.' },
           ].map((item) => {
             const Icon = item.icon
             return (
@@ -139,37 +151,37 @@ export function HomePage() {
         </div>
       </section>
 
+      {/* Nail studio promo */}
       <section className="relative overflow-hidden rounded-[1.75rem] border border-line bg-cream px-5 py-7 md:grid md:grid-cols-2 md:gap-8 md:px-8 md:py-10">
         <FloralDecor className="pointer-events-none absolute -left-6 bottom-0 h-28 w-36 opacity-50" />
         <div className="relative z-10">
-          <p className="text-[11px] tracking-[0.18em] text-lavender uppercase">How calls work</p>
+          <p className="text-[11px] tracking-[0.18em] text-lavender uppercase">AI Nail Studio</p>
           <h3 className="mt-2 font-display text-[2rem] leading-tight md:text-[2.4rem]">
-            Schedule.
+            Your Outfit.
             <br />
-            Chat.
-            <br />
-            Connect live.
+            Your Perfect Nails.
           </h3>
           <ol className="mt-4 space-y-2 text-sm text-muted">
-            <li>1. Pick chat, voice, or video and a time slot</li>
-            <li>2. The designer accepts your request</li>
-            <li>3. Message anytime, then join the call together</li>
+            <li>1. Upload outfit</li>
+            <li>2. AI analysis & dominant colours</li>
+            <li>3. Nail colours, art & try-on</li>
           </ol>
           <Link
-            to="/explore"
+            to="/studio"
             className="mt-6 inline-flex min-h-12 items-center justify-center rounded-full bg-lavender px-6 text-sm font-semibold text-white"
           >
-            Schedule with an expert
+            Try Nail Studio
           </Link>
         </div>
         <div className="mt-6 grid grid-cols-2 gap-3 md:mt-0">
-          <img src="/images/outfits/lavender-evening.svg" alt="Evening styling look" className="h-36 rounded-[1.1rem] object-cover" />
-          <img src="/images/portfolio/ivory-lehenga.svg" alt="Bridal styling look" className="h-36 rounded-[1.1rem] object-cover" />
-          <img src="/images/portfolio/sangeet-gown.svg" alt="Occasion wear look" className="h-36 rounded-[1.1rem] object-cover" />
-          <img src="/images/portfolio/city-tailoring.svg" alt="Personal styling look" className="h-36 rounded-[1.1rem] object-cover" />
+          <img src="/images/outfits/lavender-evening.svg" alt="Outfit upload example" className="h-36 rounded-[1.1rem] object-cover" />
+          <img src="/images/nails/designs/french-lilac.svg" alt="Nail art recommendation" className="h-36 rounded-[1.1rem] object-cover" />
+          <img src="/images/nails/lavender-mist.svg" alt="Recommended nail colour" className="h-36 rounded-[1.1rem] object-cover" />
+          <img src="/images/hands/medium.svg" alt="Virtual try-on preview" className="h-36 rounded-[1.1rem] object-cover" />
         </div>
       </section>
 
+      {/* Featured designers */}
       <section>
         <div className="mb-4 flex items-end justify-between">
           <div>
@@ -187,6 +199,7 @@ export function HomePage() {
         </div>
       </section>
 
+      {/* Specialties */}
       <section>
         <h3 className="font-display text-[1.85rem]">Browse by Specialty</h3>
         <p className="mt-1 text-sm text-muted">Discovery categories that filter the designer marketplace.</p>
@@ -203,6 +216,41 @@ export function HomePage() {
         </div>
       </section>
 
+      {/* Trending nails */}
+      <section>
+        <div className="mb-4 flex items-end justify-between">
+          <h3 className="font-display text-[1.85rem]">Trending Nail Looks</h3>
+          <Link to="/studio" className="text-sm font-semibold text-lavender">
+            Open Studio
+          </Link>
+        </div>
+        <div className="no-scrollbar flex gap-3 overflow-x-auto pb-1">
+          {trendingNails.map((design) => {
+            const color = mockNailColors.find((item) => item.id === design.matchingColorId)
+            return (
+              <Link
+                key={design.id}
+                to="/studio/designs"
+                className="w-36 shrink-0 overflow-hidden rounded-[1.15rem] border border-line bg-cream"
+              >
+                <HandPreview
+                  skinTone={skinTone}
+                  colorHex={color?.hex ?? '#E95778'}
+                  accentHex={design.accentHex}
+                  pattern={design.pattern}
+                  className="w-full"
+                />
+                <div className="p-2.5">
+                  <p className="truncate text-sm font-semibold">{design.name}</p>
+                  <p className="text-xs text-muted">{design.category}</p>
+                </div>
+              </Link>
+            )
+          })}
+        </div>
+      </section>
+
+      {/* How it works */}
       <section>
         <h3 className="font-display text-[1.85rem]">How It Works</h3>
         <div className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
@@ -216,6 +264,7 @@ export function HomePage() {
         </div>
       </section>
 
+      {/* Trust */}
       <section>
         <h3 className="font-display text-[1.85rem]">Why StyleSphere</h3>
         <div className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
@@ -232,6 +281,7 @@ export function HomePage() {
         </div>
       </section>
 
+      {/* Reviews */}
       <section>
         <h3 className="font-display text-[1.85rem]">Loved by Clients</h3>
         <div className="mt-4 grid gap-3 md:grid-cols-2">
@@ -251,6 +301,7 @@ export function HomePage() {
         </div>
       </section>
 
+      {/* Inspiration */}
       <section>
         <h3 className="font-display text-[1.85rem]">Style Inspiration</h3>
         <div className="mt-4 grid grid-cols-2 gap-3 md:grid-cols-4">
@@ -263,10 +314,11 @@ export function HomePage() {
         </div>
       </section>
 
+      {/* Final CTA */}
       <section className="rounded-[1.75rem] border border-lavender/20 bg-[linear-gradient(160deg,#fde7ed,#fffbf7)] px-6 py-10 text-center">
-        <h3 className="font-display text-[2rem] md:text-[2.4rem]">Ready to talk to a stylist?</h3>
+        <h3 className="font-display text-[2rem] md:text-[2.4rem]">Ready to find your style?</h3>
         <p className="mx-auto mt-2 max-w-md text-sm text-muted">
-          Explore verified fashion experts, schedule chat or a live call, and get styled in your own time.
+          Explore verified fashion experts or start with AI Nail Studio — your next look is one tap away.
         </p>
         <div className="mt-6 flex flex-wrap justify-center gap-3">
           <Link
@@ -276,10 +328,10 @@ export function HomePage() {
             Explore Designers
           </Link>
           <Link
-            to="/messages"
+            to="/studio"
             className="inline-flex min-h-12 items-center justify-center rounded-full border border-line bg-cream px-6 text-sm font-semibold"
           >
-            Open messages
+            Try Nail Studio
           </Link>
         </div>
         <p className="mt-6 text-xs text-muted">

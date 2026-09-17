@@ -1,36 +1,28 @@
 import { useState, type FormEvent } from 'react'
-import { Link, useNavigate, useSearchParams } from 'react-router-dom'
-import { AuthBack } from '../../components/auth/AuthBack'
+import { Link, useNavigate } from 'react-router-dom'
 import { Button } from '../../components/ui/Button'
 import { Card } from '../../components/ui/Card'
 import { Field, TextInput } from '../../components/ui/Fields'
 import { CUSTOMER_DEMO_EMAIL, DEMO_PASSWORD, DESIGNER_DEMO_EMAIL } from '../../constants'
 import { AuthService } from '../../services/authService'
-import { PersonaService } from '../../services/personaService'
 import { useUiStore } from '../../stores/uiStore'
 
 export function LoginPage() {
   const navigate = useNavigate()
-  const [params] = useSearchParams()
-  const portal = params.get('portal')
   const pushToast = useUiStore((state) => state.pushToast)
-  const [email, setEmail] = useState(portal === 'designer' ? DESIGNER_DEMO_EMAIL : CUSTOMER_DEMO_EMAIL)
-  const [password, setPassword] = useState(DEMO_PASSWORD)
+  const [email, setEmail] = useState('')
+  const [password, setPassword] = useState('')
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
-
-  async function enter(targetEmail: string, targetPassword: string) {
-    const user = await AuthService.login(targetEmail, targetPassword)
-    pushToast(`Welcome back, ${user.name.split(' ')[0]}`, 'success')
-    navigate(PersonaService.startPath(user), { replace: true, state: { fromLogin: true } })
-  }
 
   async function submit(event: FormEvent) {
     event.preventDefault()
     setLoading(true)
     setError(null)
     try {
-      await enter(email, password)
+      const user = await AuthService.login(email, password)
+      pushToast(`Welcome back, ${user.name.split(' ')[0]}`, 'success')
+      navigate(user.role === 'DESIGNER' ? '/designer' : '/home', { replace: true })
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Sign in failed.')
     } finally {
@@ -44,10 +36,12 @@ export function LoginPage() {
     setLoading(true)
     setError(null)
     try {
-      await enter(
+      const user = await AuthService.login(
         target === 'customer' ? CUSTOMER_DEMO_EMAIL : DESIGNER_DEMO_EMAIL,
         DEMO_PASSWORD,
       )
+      pushToast(`Signed in as ${user.name.split(' ')[0]}`, 'success')
+      navigate(user.role === 'DESIGNER' ? '/designer' : '/home', { replace: true })
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Sign in failed.')
     } finally {
@@ -57,13 +51,8 @@ export function LoginPage() {
 
   return (
     <Card className="p-6">
-      <AuthBack to="/" label="Back to welcome" />
-      <h1 className="font-display text-3xl">Sign in</h1>
-      <p className="mt-1 text-sm text-muted">
-        {portal === 'designer'
-          ? 'Fashion Designer Portal — use the designer demo account for the hackathon walkthrough.'
-          : 'Customer Portal — book chat, voice, and video consultations.'}
-      </p>
+      <h1 className="font-display text-3xl">Welcome back</h1>
+      <p className="mt-1 text-sm text-muted">Email + password. No confirmation email needed.</p>
       <form className="mt-6 space-y-4" onSubmit={submit}>
         <Field label="Email">
           <TextInput
@@ -72,6 +61,7 @@ export function LoginPage() {
             required
             value={email}
             onChange={(event) => setEmail(event.target.value)}
+            placeholder="you@example.com"
           />
         </Field>
         <Field label="Password">
@@ -81,6 +71,7 @@ export function LoginPage() {
             required
             value={password}
             onChange={(event) => setPassword(event.target.value)}
+            placeholder="Your password"
           />
         </Field>
         {error ? <p className="text-sm text-danger">{error}</p> : null}

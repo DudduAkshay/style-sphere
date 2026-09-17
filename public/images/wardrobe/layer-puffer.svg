@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 280" fill="none">
+  <!-- transparent layer pieces for mannequin overlay -->
+  <path d="M28 78c14-12 50-12 64 0l10 12c4 6 2 14-6 16l-12 4v20c14 8 22 22 22 38v24c0 8-6 14-14 14H36c-8 0-14-6-14-14v-24c0-16 8-30 22-38v-20L24 106c-8-2-10-10-6-16L28 78Z" fill="#4F6B4A"/>
+  <path d="M40 116h40v18H40z" fill="#3E553A"/>
+</svg>

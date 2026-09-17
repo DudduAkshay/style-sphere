@@ -16,10 +16,10 @@ import { useFavoritesStore } from '../../stores/favoritesStore'
 import { useUiStore } from '../../stores/uiStore'
 import type { ConsultationType } from '../../types'
 
-const typeMeta: Record<ConsultationType, { label: string; minutes: string; icon: typeof Video }> = {
-  CHAT: { label: 'Chat', minutes: '20 min', icon: MessageCircle },
-  VOICE: { label: 'Voice', minutes: '20 min', icon: Phone },
-  VIDEO: { label: 'Video', minutes: '30 min', icon: Video },
+const typeMeta: Record<ConsultationType, { label: string; icon: typeof Video }> = {
+  CHAT: { label: 'Chat', icon: MessageCircle },
+  VOICE: { label: 'Voice', icon: Phone },
+  VIDEO: { label: 'Video', icon: Video },
 }
 
 export function DesignerProfilePage() {
@@ -153,19 +153,37 @@ export function DesignerProfilePage() {
       </section>
 
       <section className="mt-6">
-        <h2 className="font-display text-2xl">Services</h2>
+        <h2 className="font-display text-2xl">
+          {designer.online ? 'Talk now' : 'Services'}
+        </h2>
+          {designer.online ? (
+            <p className="mt-1 text-sm text-muted">
+              {designer.name.split(' ')[0]} is online — send a request, then you both start after she
+              accepts.
+            </p>
+          ) : null}
         <div className="mt-3 grid grid-cols-1 gap-2 sm:grid-cols-3">
           {(Object.keys(typeMeta) as ConsultationType[]).map((type) => {
             const Icon = typeMeta[type].icon
+            const label =
+              type === 'CHAT' ? 'Chat now' : type === 'VOICE' ? 'Voice now' : 'Video now'
             return (
               <Link
                 key={type}
                 to={`/designers/${designer.id}/book?type=${type}`}
-                className="rounded-[1.2rem] border border-line bg-cream p-4 transition hover:border-lavender/40"
+                className={`rounded-[1.2rem] border p-4 transition ${
+                  designer.online && type === 'CHAT'
+                    ? 'border-lavender/50 bg-[linear-gradient(180deg,#f7f2ff_0%,#fffbf8_100%)] shadow-sm'
+                    : 'border-line bg-cream hover:border-lavender/40'
+                }`}
               >
                 <Icon size={18} className="text-lavender" />
-                <p className="mt-2 text-sm font-medium">{typeMeta[type].label}</p>
-                <p className="text-xs text-muted">{typeMeta[type].minutes}</p>
+                <p className="mt-2 text-sm font-medium">
+                  {designer.online ? label : typeMeta[type].label}
+                </p>
+                <p className="text-xs text-muted">
+                  per {designer.priceBasisMinutes || 15} min
+                </p>
                 <p className="mt-1 font-semibold text-gold-deep">
                   {formatINR(designer.pricing[type])}
                 </p>
@@ -215,7 +233,7 @@ export function DesignerProfilePage() {
         </div>
       </section>
 
-      {availability ? (
+      {!designer.online && availability ? (
         <section className="mt-6 mb-2">
           <h2 className="font-display text-2xl">Availability</h2>
           <p className="mt-2 text-sm text-muted">
@@ -229,10 +247,12 @@ export function DesignerProfilePage() {
 
       <StickyCta>
         <Link
-          to={`/designers/${designer.id}/book?type=VIDEO`}
+          to={`/designers/${designer.id}/book?type=${designer.online ? 'CHAT' : 'VIDEO'}`}
           className="inline-flex min-h-12 w-full items-center justify-center rounded-full bg-lavender text-sm font-semibold text-white"
         >
-          Schedule a call
+          {designer.online
+            ? `Chat now · ${formatINR(designer.pricing.CHAT)}`
+            : 'Book Consultation'}
         </Link>
       </StickyCta>
     </div>

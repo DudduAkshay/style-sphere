@@ -5,33 +5,34 @@ import {
   Heart,
   HelpCircle,
   LogOut,
-  MessageCircle,
   Settings,
-  UserRound,
+  Sparkles,
+  Shirt,
+  Wallet,
 } from 'lucide-react'
 import { Link, useNavigate } from 'react-router-dom'
 import { Avatar } from '../../components/ui/Avatar'
 import { Button } from '../../components/ui/Button'
 import { Card } from '../../components/ui/Card'
 import { PageHeader } from '../../components/ui/PageHeader'
-import { COMPLEXIONS, STYLE_PREFERENCES } from '../../constants'
+import { formatINR } from '../../lib/format'
 import { AuthService } from '../../services/authService'
-import { BookingService } from '../../services/bookingService'
 import { FavoritesService } from '../../services/favoritesService'
 import { NotificationService } from '../../services/notificationService'
-import { PersonaService } from '../../services/personaService'
+import { WalletService } from '../../services/walletService'
 import { useAuthStore } from '../../stores/authStore'
-import { useBookingStore } from '../../stores/bookingStore'
 import { useFavoritesStore } from '../../stores/favoritesStore'
+import { useNailStudioStore } from '../../stores/nailStudioStore'
 import { useNotificationStore } from '../../stores/notificationStore'
-import { usePersonaStore } from '../../stores/personaStore'
 import { useUiStore } from '../../stores/uiStore'
+import { useWalletStore } from '../../stores/walletStore'
 
 const links = [
-  { to: '/onboarding?edit=1', label: 'Personal details', icon: UserRound, hint: 'Photo, age, complexion, and style' },
+  { to: '/wallet', label: 'Wallet', icon: Wallet, hint: 'Balance, escrow, top-ups' },
+  { to: '/wardrobe', label: 'Digital Wardrobe', icon: Shirt, hint: 'Try pieces in your fitting room' },
   { to: '/bookings', label: 'My Bookings', icon: CalendarCheck, hint: 'Upcoming and past consultations' },
-  { to: '/messages', label: 'Messages', icon: MessageCircle, hint: 'Chats and scheduled calls' },
-  { to: '/favorites', label: 'Favorites', icon: Heart, hint: 'Designers you love' },
+  { to: '/studio/looks', label: 'Saved Looks', icon: Sparkles, hint: 'Nail looks from the studio' },
+  { to: '/favorites', label: 'Favorites', icon: Heart, hint: 'Designers and designs you love' },
   { to: '/notifications', label: 'Notifications', icon: Bell, hint: 'Booking and style updates' },
 ]
 
@@ -41,15 +42,16 @@ export function ProfilePage() {
   const pushToast = useUiStore((state) => state.pushToast)
   useFavoritesStore((state) => state.favorites)
   useNotificationStore((state) => state.notifications)
-  useBookingStore((state) => state.bookings)
-  usePersonaStore((state) => state.personas)
+  useWalletStore((state) => state.accounts)
+  const looks = useNailStudioStore((state) => state.savedLooks).filter(
+    (look) => look.customerId === user?.id,
+  )
 
   if (!user) return null
 
+  const wallet = WalletService.get(user.id)
   const favoritesCount = FavoritesService.list(user.id).length
   const unread = NotificationService.unreadCount(user.id)
-  const bookingsCount = BookingService.listForCustomer(user.id).length
-  const persona = PersonaService.get(user.id)
 
   return (
     <div>
@@ -63,38 +65,16 @@ export function ProfilePage() {
         <div>
           <p className="font-display text-2xl">{user.name}</p>
           <p className="text-sm text-muted">{user.email}</p>
+          <p className="mt-1 text-xs font-medium text-gold-deep">Wallet {formatINR(wallet.balance)}</p>
           {user.phone ? <p className="mt-1 text-xs text-muted">{user.phone}</p> : null}
         </div>
       </Card>
-
-      {persona ? (
-        <Card className="mt-3 p-4">
-          <div className="flex items-start justify-between gap-3">
-            <div>
-              <p className="text-xs font-semibold tracking-wide text-muted uppercase">Style profile</p>
-              <p className="mt-1 text-sm font-semibold">{persona.name || user.name}</p>
-              <p className="mt-1 text-sm">
-                Age {persona.age} · {COMPLEXIONS.find((item) => item.id === persona.complexion)?.label}
-              </p>
-              <p className="mt-1 text-xs text-muted">
-                {persona.stylePreferences
-                  .map((id) => STYLE_PREFERENCES.find((item) => item.id === id)?.label)
-                  .filter(Boolean)
-                  .join(' · ')}
-              </p>
-            </div>
-            <Link to="/onboarding?edit=1" className="text-sm font-semibold text-lavender">
-              Edit
-            </Link>
-          </div>
-        </Card>
-      ) : null}
 
       <section className="mt-5">
         <h3 className="mb-2 text-xs font-semibold tracking-wide text-muted uppercase">Overview</h3>
         <div className="grid grid-cols-3 gap-2">
           {[
-            { label: 'Bookings', value: bookingsCount, to: '/bookings' },
+            { label: 'Looks', value: looks.length, to: '/studio/looks' },
             { label: 'Favorites', value: favoritesCount, to: '/favorites' },
             { label: 'Alerts', value: unread, to: '/notifications' },
           ].map((item) => (
@@ -138,7 +118,7 @@ export function ProfilePage() {
           {
             label: 'Payment Methods',
             icon: CreditCard,
-            onClick: () => navigate('/explore'),
+            onClick: () => navigate('/wallet'),
           },
           {
             label: 'Preferences',
@@ -169,23 +149,12 @@ export function ProfilePage() {
       </section>
 
       <Button
-        className="mt-4"
-        fullWidth
-        onClick={async () => {
-          const next = await AuthService.switchPortal('DESIGNER')
-          pushToast(`Switched to Designer Portal as ${next.name.split(' ')[0]}`, 'success')
-          navigate(PersonaService.startPath(next), { replace: true })
-        }}
-      >
-        Switch Portal
-      </Button>
-      <Button
         className="mt-8"
         variant="secondary"
         fullWidth
         onClick={async () => {
           await AuthService.logout()
-          navigate('/', { replace: true })
+          navigate('/login', { replace: true })
         }}
       >
         <LogOut size={16} /> Sign out

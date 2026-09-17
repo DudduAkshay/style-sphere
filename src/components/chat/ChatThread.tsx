@@ -1,110 +1,91 @@
-import { Paperclip, Phone, Send, Sparkles, Video } from 'lucide-react'
+import { Paperclip, Send } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
-import { useNavigate } from 'react-router-dom'
 import { Avatar } from '../ui/Avatar'
 import { Badge } from '../ui/Badge'
-import { Button } from '../ui/Button'
-import { AI_FASHION_ASSISTANT_ID, BOOKING_STATUS_LABELS } from '../../constants'
-import { canStartCall, callPath } from '../../lib/calls'
-import { BookingService } from '../../services/bookingService'
-import { ChatService } from '../../services/chatService'
-import { FashionAssistantService } from '../../services/fashionAssistantService'
-import { useBookingStore } from '../../stores/bookingStore'
-import type { Booking, ChatMessage, Role } from '../../types'
+import { BOOKING_STATUS_LABELS } from '../../constants'
+import { ChatService, type ChatConnectionStatus } from '../../services/chatService'
+import type { Booking, ChatMessage } from '../../types'
 
-function formatElapsed(total: number) {
-  const m = String(Math.floor(total / 60)).padStart(2, '0')
-  const s = String(total % 60).padStart(2, '0')
-  return `${m}:${s}`
+function statusLabel(status: ChatConnectionStatus) {
+  if (status === 'connecting') return 'Connecting…'
+  if (status === 'reconnecting') return 'Reconnecting…'
+  if (status === 'error') return 'Connection issue — retrying may help'
+  return null
 }
 
 export function ChatThread({
   booking,
   selfId,
-  role,
   peerName,
   peerAvatar,
   peerOnline,
+  sessionLocked = false,
 }: {
   booking: Booking
   selfId: string
-  role: Role
   peerName: string
   peerAvatar: string
   peerOnline?: boolean
+  /** When paid time is over, block sending until customer extends */
+  sessionLocked?: boolean
 }) {
-  const navigate = useNavigate()
-  useBookingStore((state) => state.bookings)
-  const liveBooking = BookingService.getById(booking.id) ?? booking
   const [messages, setMessages] = useState<ChatMessage[]>(() => ChatService.list(booking.id))
   const [text, setText] = useState('')
   const [attachmentName, setAttachmentName] = useState<string | undefined>()
-  const [demoMode, setDemoMode] = useState(true)
-  const [elapsed, setElapsed] = useState(0)
+  const [loading, setLoading] = useState(true)
+  const [sending, setSending] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+  const [connection, setConnection] = useState<ChatConnectionStatus>('connecting')
   const endRef = useRef<HTMLDivElement>(null)
   const fileRef = useRef<HTMLInputElement>(null)
-  const live = canStartCall(liveBooking)
-  const dashboard = role === 'DESIGNER' ? '/designer' : '/home'
 
   useEffect(() => {
-    return ChatService.subscribe(booking.id, setMessages)
+    setLoading(true)
+    setError(null)
+    const unsub = ChatService.subscribe(
+      booking.id,
+      (next) => {
+        setMessages(next)
+        setLoading(false)
+      },
+      (status) => {
+        setConnection(status)
+        if (status === 'error') setError('Could not stay connected to chat.')
+        if (status === 'connected') setError(null)
+      },
+    )
+    return unsub
   }, [booking.id])
 
   useEffect(() => {
     endRef.current?.scrollIntoView({ behavior: 'smooth' })
   }, [messages.length])
 
-  useEffect(() => {
-    if (role === 'DESIGNER' && liveBooking.status === 'CONFIRMED') {
-      void BookingService.start(liveBooking.id)
-    }
-  }, [role, liveBooking.id, liveBooking.status])
-
-  useEffect(() => {
-    const startIso = liveBooking.consultationStartedAt
-    if (!startIso && liveBooking.status !== 'IN_PROGRESS') {
-      setElapsed(0)
+  async function send() {
+    if (sessionLocked) {
+      setError('Paid time is over. Extend 5 / 10 / 15 minutes to keep chatting.')
       return
     }
-    const start = new Date(startIso ?? Date.now()).getTime()
-    const tick = () => setElapsed(Math.max(0, Math.floor((Date.now() - start) / 1000)))
-    tick()
-    const id = window.setInterval(tick, 1000)
-    return () => window.clearInterval(id)
-  }, [liveBooking.consultationStartedAt, liveBooking.status])
-
-  async function send(fromAI = false) {
-    if (!text.trim() && !attachmentName) return
-    const body = text.trim() || `Shared ${attachmentName}`
-    await ChatService.send({
-      bookingId: booking.id,
-      senderId: selfId,
-      text: body,
-      attachmentName,
-      fromAI,
-    })
-    setText('')
-    setAttachmentName(undefined)
-    if (role === 'CUSTOMER' && demoMode) {
-      void ChatService.sendAssistantReply(booking.id, body)
+    if ((!text.trim() && !attachmentName) || sending) return
+    setSending(true)
+    setError(null)
+    try {
+      await ChatService.send({
+        bookingId: booking.id,
+        senderId: selfId,
+        text: text.trim() || `Shared ${attachmentName}`,
+        attachmentName,
+      })
+      setText('')
+      setAttachmentName(undefined)
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Could not send message.')
+    } finally {
+      setSending(false)
     }
   }
 
-  async function demoReply() {
-    const prompt = text.trim() || 'custom outfit idea'
-    await ChatService.send({
-      bookingId: booking.id,
-      senderId: selfId,
-      text: FashionAssistantService.demoDesignerLine(prompt),
-      fromAI: true,
-    })
-    setText('')
-  }
-
-  async function endConsultation() {
-    await BookingService.complete(liveBooking.id)
-    navigate(role === 'DESIGNER' ? '/designer' : `/bookings/${liveBooking.id}`)
-  }
+  const connectionHint = statusLabel(connection)
 
   return (
     <div className="flex min-h-[70dvh] flex-col">
@@ -112,64 +93,28 @@ export function ChatThread({
         <Avatar src={peerAvatar} alt={peerName} size={44} online={peerOnline} />
         <div className="min-w-0 flex-1">
           <p className="font-medium">{peerName}</p>
-          <p className="text-xs text-muted">
-            {liveBooking.status === 'IN_PROGRESS' ? `Consultation · ${formatElapsed(elapsed)}` : peerOnline ? 'Online' : 'Offline'}
-          </p>
+          <p className="text-xs text-muted">{peerOnline ? 'Online' : 'Offline'}</p>
         </div>
-        <div className="flex items-center gap-1">
-          {live && liveBooking.type === 'VOICE' ? (
-            <button
-              type="button"
-              aria-label={role === 'DESIGNER' ? 'Start voice call' : 'Voice call'}
-              className="inline-flex h-10 w-10 items-center justify-center rounded-full bg-lavender-soft text-lavender"
-              onClick={() => navigate(callPath(role, 'VOICE', booking.id))}
-            >
-              <Phone size={16} />
-            </button>
-          ) : null}
-          {live && liveBooking.type === 'VIDEO' ? (
-            <button
-              type="button"
-              aria-label={role === 'DESIGNER' ? 'Start video call' : 'Video call'}
-              className="inline-flex h-10 w-10 items-center justify-center rounded-full bg-lavender-soft text-lavender"
-              onClick={() => navigate(callPath(role, 'VIDEO', booking.id))}
-            >
-              <Video size={16} />
-            </button>
-          ) : null}
-          <Badge>{BOOKING_STATUS_LABELS[liveBooking.status]}</Badge>
-        </div>
+        <Badge>{BOOKING_STATUS_LABELS[booking.status]}</Badge>
       </header>
 
-      <div className="mt-3 flex flex-wrap items-center gap-2">
-        <Button variant="secondary" onClick={() => navigate(dashboard)}>
-          Back to dashboard
-        </Button>
-        {role === 'DESIGNER' && liveBooking.status !== 'COMPLETED' && liveBooking.status !== 'CANCELLED' ? (
-          <Button variant="soft" onClick={() => void endConsultation()}>
-            End consultation
-          </Button>
-        ) : null}
-        <label className="ml-auto inline-flex items-center gap-2 text-xs text-muted">
-          <input type="checkbox" checked={demoMode} onChange={(event) => setDemoMode(event.target.checked)} />
-          Demo Mode
-        </label>
-      </div>
+      {connectionHint ? <p className="mt-2 text-xs text-muted">{connectionHint}</p> : null}
+      {error ? <p className="mt-2 text-xs text-danger">{error}</p> : null}
 
       <div className="mt-4 flex-1 space-y-3 overflow-y-auto">
+        {loading && messages.length === 0 ? (
+          <p className="text-sm text-muted">Loading messages…</p>
+        ) : null}
+        {!loading && messages.length === 0 ? (
+          <p className="text-sm text-muted">No messages yet. Say hello.</p>
+        ) : null}
         {messages.map((message) => {
           const mine = message.senderId === selfId
-          const assistant = Boolean(message.fromAI) || message.senderId === AI_FASHION_ASSISTANT_ID
           return (
             <div key={message.id} className={`flex ${mine ? 'justify-end' : 'justify-start'}`}>
               <div
                 className={`max-w-[80%] rounded-[1.15rem] px-3.5 py-2.5 text-sm leading-relaxed ${mine ? 'bg-lavender text-white' : 'border border-line bg-cream text-ink'}`}
               >
-                {assistant ? (
-                  <p className={`mb-1 text-[10px] font-semibold tracking-wide uppercase ${mine ? 'text-white/80' : 'text-lavender'}`}>
-                    AI Fashion Assistant
-                  </p>
-                ) : null}
                 <p>{message.text}</p>
                 {message.attachmentName ? (
                   <p className={`mt-1 text-xs ${mine ? 'text-white/80' : 'text-muted'}`}>
@@ -213,27 +158,21 @@ export function ChatThread({
         <input
           value={text}
           onChange={(event) => setText(event.target.value)}
-          placeholder="Write a message"
+          placeholder={sessionLocked ? 'Extend time to continue…' : 'Write a message'}
           aria-label="Message"
-          className="min-h-12 flex-1 rounded-2xl border border-line bg-cream px-4 text-sm"
+          disabled={sessionLocked}
+          className="min-h-12 flex-1 rounded-2xl border border-line bg-cream px-4 text-sm disabled:opacity-60"
         />
         <button
           type="submit"
           aria-label="Send"
-          className="inline-flex h-12 w-12 items-center justify-center rounded-2xl bg-lavender text-white"
+          disabled={sending || sessionLocked}
+          className="inline-flex h-12 w-12 items-center justify-center rounded-2xl bg-lavender text-white disabled:opacity-60"
         >
           <Send size={18} />
         </button>
       </form>
-      {role === 'DESIGNER' && demoMode ? (
-        <Button className="mt-2" variant="soft" fullWidth onClick={() => void demoReply()}>
-          <Sparkles size={14} /> Reply with AI Fashion Assistant
-        </Button>
-      ) : null}
       {attachmentName ? <p className="mt-2 text-xs text-muted">Ready to send: {attachmentName}</p> : null}
-      <p className="mt-2 text-[11px] text-muted">
-        Local demo chat. AI replies are predefined for the hackathon and are not a live designer.
-      </p>
     </div>
   )
 }

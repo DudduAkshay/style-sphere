@@ -14,11 +14,16 @@ import type {
   Review,
 } from '../types'
 
+type DesignerSource = 'mock-fallback' | 'supabase' | 'seed'
+
 interface DesignerState {
   designers: Designer[]
   availability: DesignerAvailability[]
   portfolio: DesignerPortfolioItem[]
   reviews: Review[]
+  source: DesignerSource
+  setDesigners: (designers: Designer[]) => void
+  setSource: (source: DesignerSource) => void
   updateDesigner: (id: string, patch: Partial<Designer>) => void
   updatePricing: (id: string, pricing: DesignerPricing) => void
   updateAvailability: (next: DesignerAvailability) => void
@@ -33,6 +38,9 @@ export const useDesignerStore = create<DesignerState>()(
       availability: mockAvailability,
       portfolio: mockPortfolio,
       reviews: mockReviews,
+      source: 'seed',
+      setDesigners: (designers) => set({ designers }),
+      setSource: (source) => set({ source }),
       updateDesigner: (id, patch) =>
         set((state) => ({
           designers: state.designers.map((designer) =>
@@ -58,6 +66,13 @@ export const useDesignerStore = create<DesignerState>()(
           portfolio: state.portfolio.filter((item) => item.id !== id),
         })),
     }),
-    { name: 'ss-designers' },
+    {
+      name: 'ss-designers',
+      partialize: (state) => ({
+        availability: state.availability,
+        portfolio: state.portfolio,
+        reviews: state.reviews,
+      }),
+    },
   ),
 )

@@ -31,16 +31,20 @@ export function BookingDetailPage() {
   const activeBooking = booking
   const canJoin = canStartCall(activeBooking)
   const canChat =
-    activeBooking.status === 'CONFIRMED' ||
-    activeBooking.status === 'IN_PROGRESS' ||
-    activeBooking.status === 'PENDING'
+    activeBooking.status === 'CONFIRMED' || activeBooking.status === 'IN_PROGRESS'
   const canCancel = activeBooking.status === 'PENDING' || activeBooking.status === 'CONFIRMED'
+  const waitingAccept = activeBooking.status === 'PENDING' && BookingService.isInstant(activeBooking)
 
   async function cancel() {
     setBusy(true)
-    await BookingService.cancel(activeBooking.id)
-    pushToast('Booking cancelled', 'info')
-    setBusy(false)
+    try {
+      await BookingService.cancel(activeBooking.id)
+      pushToast('Booking cancelled', 'info')
+    } catch (err) {
+      pushToast(err instanceof Error ? err.message : 'Could not cancel booking', 'error')
+    } finally {
+      setBusy(false)
+    }
   }
 
   const tone =
@@ -164,7 +168,53 @@ export function BookingDetailPage() {
         ))}
       </ol>
 
-      {canJoin ? (
+      <h2 className="mt-6 font-display text-2xl">Payment & outcome</h2>
+      <Card className="mt-3 space-y-3 p-4 text-sm">
+        <p className="text-muted">
+          Escrow total {formatINR(booking.total)}. Release pays the designer (weekly payout). Complaint
+          refunds your wallet.
+        </p>
+        <div className="grid gap-2 sm:grid-cols-2">
+          <Button
+            variant="secondary"
+            disabled={busy || booking.status === 'COMPLETED' || booking.status === 'CANCELLED'}
+            onClick={() => {
+              setBusy(true)
+              void BookingService.complete(activeBooking.id)
+                .then(() => pushToast('Session completed — designer payout queued', 'success'))
+                .catch((err) =>
+                  pushToast(err instanceof Error ? err.message : 'Could not complete', 'error'),
+                )
+                .finally(() => setBusy(false))
+            }}
+          >
+            Mark successful & pay designer
+          </Button>
+          <Button
+            variant="danger"
+            disabled={busy || booking.status === 'CANCELLED'}
+            onClick={() => {
+              setBusy(true)
+              void BookingService.complainAndRefund(activeBooking.id)
+                .then(() => pushToast('Complaint filed — amount refunded to wallet', 'info'))
+                .catch((err) =>
+                  pushToast(err instanceof Error ? err.message : 'Refund failed', 'error'),
+                )
+                .finally(() => setBusy(false))
+            }}
+          >
+            Complaint / refund to me
+          </Button>
+        </div>
+      </Card>
+
+      {waitingAccept ? (
+        <StickyCta>
+          <Button fullWidth onClick={() => navigate(`/bookings/${booking.id}/waiting`)}>
+            Waiting for designer…
+          </Button>
+        </StickyCta>
+      ) : canJoin ? (
         <StickyCta>
           <Button
             fullWidth
@@ -179,6 +229,12 @@ export function BookingDetailPage() {
         <StickyCta>
           <Button fullWidth onClick={() => navigate(`/chat/${activeBooking.id}`)}>
             Open Chat
+          </Button>
+        </StickyCta>
+      ) : canChat && booking.type === 'CHAT' ? (
+        <StickyCta>
+          <Button fullWidth onClick={() => navigate(`/chat/${booking.id}`)}>
+            Open chat
           </Button>
         </StickyCta>
       ) : null}

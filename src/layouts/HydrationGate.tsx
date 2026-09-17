@@ -1,53 +1,64 @@
 import { useEffect, useState, type ReactNode } from 'react'
+import { AuthService } from '../services/authService'
+import { BookingService } from '../services/bookingService'
+import { DesignerService } from '../services/designerService'
 import { useAuthStore } from '../stores/authStore'
 import { useBookingStore } from '../stores/bookingStore'
-import { useChatStore } from '../stores/chatStore'
 import { useDesignerStore } from '../stores/designerStore'
 import { useEarningsStore } from '../stores/earningsStore'
 import { useFavoritesStore } from '../stores/favoritesStore'
+import { useNailStudioStore } from '../stores/nailStudioStore'
 import { useNotificationStore } from '../stores/notificationStore'
-import { useDesignerPersonaStore } from '../stores/designerPersonaStore'
-import { usePersonaStore } from '../stores/personaStore'
+import { useWardrobeStore } from '../stores/wardrobeStore'
 
-function allHydrated() {
+function storesHydrated() {
   return (
-    useAuthStore.persist.hasHydrated() &&
-    useBookingStore.persist.hasHydrated() &&
     useDesignerStore.persist.hasHydrated() &&
-    useChatStore.persist.hasHydrated() &&
+    useNailStudioStore.persist.hasHydrated() &&
     useEarningsStore.persist.hasHydrated() &&
     useFavoritesStore.persist.hasHydrated() &&
     useNotificationStore.persist.hasHydrated() &&
-    usePersonaStore.persist.hasHydrated() &&
-    useDesignerPersonaStore.persist.hasHydrated()
+    useBookingStore.persist.hasHydrated() &&
+    useWardrobeStore.persist.hasHydrated()
   )
 }
 
 export function HydrationGate({ children }: { children: ReactNode }) {
-  const [ready, setReady] = useState(allHydrated)
+  const authInitialized = useAuthStore((state) => state.initialized)
+  const [storesReady, setStoresReady] = useState(storesHydrated)
 
   useEffect(() => {
-    if (ready) return
-    const unsubs = [
-      useAuthStore.persist.onFinishHydration(() => setReady(allHydrated())),
-      useBookingStore.persist.onFinishHydration(() => setReady(allHydrated())),
-      useDesignerStore.persist.onFinishHydration(() => setReady(allHydrated())),
-      useChatStore.persist.onFinishHydration(() => setReady(allHydrated())),
-      useEarningsStore.persist.onFinishHydration(() => setReady(allHydrated())),
-      useFavoritesStore.persist.onFinishHydration(() => setReady(allHydrated())),
-      useNotificationStore.persist.onFinishHydration(() => setReady(allHydrated())),
-      usePersonaStore.persist.onFinishHydration(() => setReady(allHydrated())),
-      useDesignerPersonaStore.persist.onFinishHydration(() => setReady(allHydrated())),
-    ]
-    setReady(allHydrated())
-    return () => unsubs.forEach((unsub) => unsub())
-  }, [ready])
+    void AuthService.initialize()
+  }, [])
 
-  if (!ready) {
+  // Designers/bookings require an authenticated session (RLS). Refresh after auth is ready,
+  // and again when the signed-in user changes (e.g. new designer signup).
+  const userId = useAuthStore((state) => state.user?.id)
+  useEffect(() => {
+    if (!authInitialized) return
+    void Promise.all([DesignerService.refreshFromSupabase(), BookingService.refreshFromSupabase()])
+  }, [authInitialized, userId])
+
+  useEffect(() => {
+    if (storesReady) return
+    const unsubs = [
+      useDesignerStore.persist.onFinishHydration(() => setStoresReady(storesHydrated())),
+      useNailStudioStore.persist.onFinishHydration(() => setStoresReady(storesHydrated())),
+      useEarningsStore.persist.onFinishHydration(() => setStoresReady(storesHydrated())),
+      useFavoritesStore.persist.onFinishHydration(() => setStoresReady(storesHydrated())),
+      useNotificationStore.persist.onFinishHydration(() => setStoresReady(storesHydrated())),
+      useBookingStore.persist.onFinishHydration(() => setStoresReady(storesHydrated())),
+      useWardrobeStore.persist.onFinishHydration(() => setStoresReady(storesHydrated())),
+    ]
+    setStoresReady(storesHydrated())
+    return () => unsubs.forEach((unsub) => unsub())
+  }, [storesReady])
+
+  if (!storesReady || !authInitialized) {
     return (
       <div className="flex min-h-dvh flex-col items-center justify-center bg-ivory px-6 text-center">
         <p className="font-display text-4xl text-ink">StyleSphere</p>
-        <p className="mt-3 text-sm text-muted animate-pulse-soft">Preparing your consultations…</p>
+        <p className="mt-3 text-sm text-muted animate-pulse-soft">Preparing your studio…</p>
       </div>
     )
   }
