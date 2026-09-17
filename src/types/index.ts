@@ -199,6 +199,10 @@ export interface Booking {
   status: BookingStatus
   note?: string
   createdAt: string
+  customerName?: string
+  customerAvatarUrl?: string
+  /** True when customer asked to start as soon as designer accepts */
+  instant?: boolean
 }
 
 export interface Consultation {
@@ -274,6 +278,7 @@ export interface BookingDraft {
   serviceFee: number
   total: number
   note?: string
+  instant?: boolean
 }
 
 export interface DesignerFilters {
@@ -312,4 +317,29 @@ export interface AppNotification {
   href?: string
   read: boolean
   createdAt: string
+}
+
+export type WardrobeCategory =
+  | 'all'
+  | 'tops'
+  | 'jackets'
+  | 'bottoms'
+  | 'footwear'
+  | 'accessories'
+  | 'ethnic'
+
+export type WardrobeLayerSlot = 'base' | 'bottom' | 'top' | 'outer' | 'footwear' | 'accessory'
+
+export interface WardrobeItem {
+  id: string
+  name: string
+  category: Exclude<WardrobeCategory, 'all'>
+  slot: WardrobeLayerSlot
+  price: number
+  compareAt?: number
+  rating: number
+  imageUrl: string
+  layerUrl: string
+  brand?: string
+  tags?: string[]
 }

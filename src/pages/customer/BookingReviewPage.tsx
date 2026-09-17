@@ -29,9 +29,18 @@ export function BookingReviewPage() {
     if (!user || !draft) return
     setError(null)
     try {
-      const payment = await PaymentService.charge(draft)
       const booking = await BookingService.create(user.id, draft)
-      usePaymentStore.getState().setPayment({ ...payment, bookingId: booking.id })
+      try {
+        const payment = await PaymentService.chargeFromWallet({
+          userId: user.id,
+          bookingId: booking.id,
+          draft,
+        })
+        usePaymentStore.getState().setPayment({ ...payment, bookingId: booking.id })
+      } catch (payError) {
+        await BookingService.cancel(booking.id)
+        throw payError
+      }
       navigate(`/bookings/${booking.id}/confirmed`)
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Could not complete booking.')
@@ -80,7 +89,8 @@ export function BookingReviewPage() {
       </Card>
       {draft.note ? <p className="mt-3 text-sm text-muted">Note: {draft.note}</p> : null}
       <p className="mt-4 text-xs text-muted">
-        Payment is simulated for this prototype. No card details are collected or stored.
+        Pay from your StyleSphere wallet. Funds stay in escrow until the session finishes. Complaints
+        can refund you; successful sessions pay the designer on the weekly cycle.
       </p>
       {error ? <p className="mt-3 text-sm text-danger">{error}</p> : null}
       <StickyCta>

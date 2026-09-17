@@ -41,8 +41,15 @@ export function DesignerCard({
               <span>{designer.rating}</span>
             </div>
             <p className="mt-1 text-xs font-semibold text-gold-deep">
-              Video {formatINR(designer.pricing.VIDEO)}
+              {designer.online
+                ? `Chat ${formatINR(designer.pricing.CHAT)}`
+                : `Video ${formatINR(designer.pricing.VIDEO)}`}
             </p>
+            {designer.online ? (
+              <p className="mt-1 text-[10px] font-semibold tracking-wide text-success uppercase">
+                Online · Chat now
+              </p>
+            ) : null}
           </div>
         </Card>
       </Link>
@@ -88,7 +95,9 @@ export function DesignerCard({
               {designer.rating} ({designer.reviewCount})
             </span>
             <span>· {designer.experienceYears} yrs</span>
-            <span className="font-semibold text-gold-deep">from {formatINR(starting)}</span>
+            <span className="font-semibold text-gold-deep">
+              from {formatINR(starting)}/{designer.priceBasisMinutes || 15}m
+            </span>
           </div>
           <div className="mt-2 flex flex-wrap gap-1.5">
             {designer.specialties.slice(0, 2).map((item) => (
@@ -112,15 +121,15 @@ export function DesignerCard({
           <div className="mt-3 flex gap-2">
             <Link
               to={to}
-              className="inline-flex min-h-10 flex-1 items-center justify-center rounded-full bg-lavender text-xs font-semibold text-white"
+              className="inline-flex min-h-10 flex-1 items-center justify-center rounded-full border border-line bg-cream text-xs font-semibold text-ink"
             >
               View Profile
             </Link>
             <Link
-              to={`/designers/${designer.id}/book?type=VIDEO`}
-              className="inline-flex min-h-10 flex-1 items-center justify-center rounded-full border border-line bg-cream text-xs font-semibold text-ink"
+              to={`/designers/${designer.id}/book?type=${designer.online ? 'CHAT' : 'VIDEO'}`}
+              className="inline-flex min-h-10 flex-1 items-center justify-center rounded-full bg-lavender text-xs font-semibold text-white"
             >
-              Book Now
+              {designer.online ? 'Chat now' : 'Book'}
             </Link>
           </div>
         </div>

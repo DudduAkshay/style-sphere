@@ -4,8 +4,10 @@ import { AuthLayout } from './layouts/AuthLayout'
 import { CustomerShell } from './layouts/CustomerShell'
 import { DesignerShell } from './layouts/DesignerShell'
 import { HydrationGate } from './layouts/HydrationGate'
-import { LoginPage } from './pages/auth/LoginPage'
-import { SignupPage } from './pages/auth/SignupPage'
+import { AuthHubPage } from './pages/auth/AuthHubPage'
+import { DesignerVerifyPage } from './pages/auth/DesignerVerifyPage'
+import { RoleLoginPage } from './pages/auth/RoleLoginPage'
+import { RoleSignupPage } from './pages/auth/RoleSignupPage'
 import { VoiceCallPage } from './pages/calls/VoiceCallPage'
 import { VideoCallPage } from './pages/calls/VideoCallPage'
 import { AnalyzePage } from './pages/customer/AnalyzePage'
@@ -15,6 +17,7 @@ import { BookingDetailPage } from './pages/customer/BookingDetailPage'
 import { BookingReviewPage } from './pages/customer/BookingReviewPage'
 import { BookingsPage } from './pages/customer/BookingsPage'
 import { ChatPage } from './pages/customer/ChatPage'
+import { WaitingForAcceptPage } from './pages/customer/WaitingForAcceptPage'
 import { DesignerProfilePage } from './pages/customer/DesignerProfilePage'
 import { DesignersPage } from './pages/customer/DesignersPage'
 import { ExplorePage } from './pages/customer/ExplorePage'
@@ -28,6 +31,8 @@ import { NotificationsPage } from './pages/customer/NotificationsPage'
 import { ProfilePage } from './pages/customer/ProfilePage'
 import { SearchPage } from './pages/customer/SearchPage'
 import { TryOnPage } from './pages/customer/TryOnPage'
+import { CustomerWalletPage } from './pages/customer/WalletPage'
+import { WardrobePage } from './pages/customer/WardrobePage'
 import { AvailabilityPage } from './pages/designer/AvailabilityPage'
 import { DashboardPage } from './pages/designer/DashboardPage'
 import { DesignerBookingsPage } from './pages/designer/DesignerBookingsPage'
@@ -46,8 +51,12 @@ export default function App() {
         <Routes>
           <Route element={<GuestOnly />}>
             <Route element={<AuthLayout />}>
-              <Route path="/login" element={<LoginPage />} />
-              <Route path="/signup" element={<SignupPage />} />
+              <Route path="/login" element={<AuthHubPage />} />
+              <Route path="/login/customer" element={<RoleLoginPage role="CUSTOMER" />} />
+              <Route path="/login/designer" element={<RoleLoginPage role="DESIGNER" />} />
+              <Route path="/signup" element={<Navigate to="/signup/customer" replace />} />
+              <Route path="/signup/customer" element={<RoleSignupPage role="CUSTOMER" />} />
+              <Route path="/signup/designer" element={<RoleSignupPage role="DESIGNER" />} />
             </Route>
           </Route>
 
@@ -61,7 +70,9 @@ export default function App() {
                 <Route path="/search" element={<SearchPage />} />
                 <Route path="/notifications" element={<NotificationsPage />} />
                 <Route path="/favorites" element={<FavoritesPage />} />
+                <Route path="/wallet" element={<CustomerWalletPage />} />
                 <Route path="/studio" element={<NailStudioPage />} />
+                <Route path="/wardrobe" element={<WardrobePage />} />
                 <Route path="/studio/analyze" element={<AnalyzePage />} />
                 <Route path="/studio/colors" element={<NailColorsPage />} />
                 <Route path="/studio/designs" element={<NailDesignsPage />} />
@@ -74,6 +85,7 @@ export default function App() {
                 <Route path="/bookings" element={<BookingsPage />} />
                 <Route path="/bookings/:bookingId" element={<BookingDetailPage />} />
                 <Route path="/bookings/:bookingId/confirmed" element={<BookingConfirmedPage />} />
+                <Route path="/bookings/:bookingId/waiting" element={<WaitingForAcceptPage />} />
                 <Route path="/bookings/:bookingId/pay" element={<Navigate to=".." replace />} />
                 <Route path="/chat/:bookingId" element={<ChatPage />} />
                 <Route path="/profile" element={<ProfilePage />} />
@@ -85,6 +97,7 @@ export default function App() {
             <Route element={<RequireRole role="DESIGNER" />}>
               <Route element={<DesignerShell />}>
                 <Route path="/designer" element={<DashboardPage />} />
+                <Route path="/designer/verify" element={<DesignerVerifyPage />} />
                 <Route path="/designer/bookings" element={<DesignerBookingsPage />} />
                 <Route path="/designer/requests" element={<RequestsPage />} />
                 <Route path="/designer/messages" element={<MessagesPage />} />

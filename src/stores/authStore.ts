@@ -1,5 +1,4 @@
 import { create } from 'zustand'
-import { persist } from 'zustand/middleware'
 import type { Role } from '../types'
 
 export interface SessionUser {
@@ -13,15 +12,14 @@ export interface SessionUser {
 
 interface AuthState {
   user: SessionUser | null
+  initialized: boolean
   setUser: (user: SessionUser | null) => void
+  setInitialized: (initialized: boolean) => void
 }
 
-export const useAuthStore = create<AuthState>()(
-  persist(
-    (set) => ({
-      user: null,
-      setUser: (user) => set({ user }),
-    }),
-    { name: 'ss-auth' },
-  ),
-)
+export const useAuthStore = create<AuthState>((set) => ({
+  user: null,
+  initialized: false,
+  setUser: (user) => set({ user }),
+  setInitialized: (initialized) => set({ initialized }),
+}))

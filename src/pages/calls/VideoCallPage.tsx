@@ -12,9 +12,9 @@ import {
 } from 'lucide-react'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
+import { SessionBillingBar } from '../../components/calls/SessionBillingBar'
 import { Avatar } from '../../components/ui/Avatar'
 import { Button } from '../../components/ui/Button'
-import { mockUsers } from '../../data/mock'
 import { consultationLabel, formatDate, formatTime } from '../../lib/format'
 import { BookingService } from '../../services/bookingService'
 import { DesignerService } from '../../services/designerService'
@@ -65,57 +65,81 @@ export function VideoCallPage({ role }: { role: 'CUSTOMER' | 'DESIGNER' }) {
   const user = useAuthStore((state) => state.user)
   const video = useCallStore((state) => state.video)
   const localRef = useRef<HTMLVideoElement>(null)
-  const streamRef = useRef<MediaStream | null>(null)
+  const remoteRef = useRef<HTMLVideoElement>(null)
   const [previewReady, setPreviewReady] = useState(false)
   const [joined, setJoined] = useState(false)
+  const [joining, setJoining] = useState(false)
   const [moreOpen, setMoreOpen] = useState(false)
   const booking = BookingService.getById(bookingId)
   const designer = booking ? DesignerService.getById(booking.designerId) : undefined
-  const customer = booking ? mockUsers.find((item) => item.id === booking.customerId) : undefined
-  const peer = role === 'CUSTOMER' ? designer : customer
+  const peer =
+    role === 'CUSTOMER'
+      ? designer
+      : booking
+        ? {
+            name: booking.customerName ?? 'Client',
+            avatarUrl: booking.customerAvatarUrl ?? '/images/customers/aisha.svg',
+          }
+        : undefined
 
   useEffect(() => {
     const current = BookingService.getById(bookingId)
     if (!current) return
     VideoCallService.prepare(current.id)
-    void (async () => {
-      try {
-        const stream = await navigator.mediaDevices.getUserMedia({
-          audio: true,
-          video: {
-            facingMode: 'user',
-            aspectRatio: { ideal: 16 / 9 },
-            width: { ideal: 1280 },
-            height: { ideal: 720 },
-          },
-        })
-        streamRef.current = stream
+    VideoCallService.bindElements(localRef.current, remoteRef.current)
+    void navigator.mediaDevices
+      .getUserMedia({ audio: true, video: { facingMode: 'user' } })
+      .then(async (stream) => {
         if (localRef.current) {
           localRef.current.srcObject = stream
           await localRef.current.play()
         }
         setPreviewReady(true)
-      } catch {
-        setPreviewReady(false)
-      }
-    })()
-    return () => {
-      streamRef.current?.getTracks().forEach((track) => track.stop())
-      VideoCallService.reset()
-    }
+        stream.getTracks().forEach((track) => track.stop())
+      })
+      .catch(() => setPreviewReady(false))
   }, [bookingId])
 
   useEffect(() => {
-    streamRef.current?.getAudioTracks().forEach((track) => {
-      track.enabled = !video.muted
-    })
-    streamRef.current?.getVideoTracks().forEach((track) => {
-      track.enabled = video.cameraOn
-    })
-    if (localRef.current && streamRef.current) {
-      localRef.current.srcObject = streamRef.current
+    VideoCallService.bindElements(localRef.current, remoteRef.current)
+  }, [joined, video.cameraOn])
+
+  // Designer accept path: auto-join so both sides land in the same LiveKit room quickly.
+  useEffect(() => {
+    if (role !== 'DESIGNER' || !bookingId) return
+    const current = BookingService.getById(bookingId)
+    if (!current) return
+    let cancelled = false
+    setJoining(true)
+    VideoCallService.bindElements(localRef.current, remoteRef.current)
+    void VideoCallService.join(current.id)
+      .then(() => {
+        if (cancelled) return
+        setJoined(true)
+        useCallStore.getState().setIncoming(null)
+      })
+      .catch((error) => {
+        if (cancelled) return
+        useCallStore.getState().patchVideo({
+          error: error instanceof Error ? error.message : 'Could not join video call',
+        })
+      })
+      .finally(() => {
+        if (!cancelled) setJoining(false)
+      })
+    return () => {
+      cancelled = true
+      void VideoCallService.softDisconnect()
     }
-  }, [video.muted, video.cameraOn, joined])
+  }, [role, bookingId])
+
+  // Customer leaves page: drop media without ending call on StrictMode; hangUp persists ENDED.
+  useEffect(() => {
+    if (role !== 'CUSTOMER') return
+    return () => {
+      void VideoCallService.softDisconnect()
+    }
+  }, [role, bookingId])
 
   if (!booking || !peer || !user || !designer) {
     return <p className="p-6 text-sm">Consultation unavailable.</p>
@@ -124,15 +148,23 @@ export function VideoCallPage({ role }: { role: 'CUSTOMER' | 'DESIGNER' }) {
   const activeBooking = booking
 
   async function join() {
-    await BookingService.start(activeBooking.id)
-    await VideoCallService.join(activeBooking.id)
-    setJoined(true)
+    setJoining(true)
+    try {
+      VideoCallService.bindElements(localRef.current, remoteRef.current)
+      await VideoCallService.join(activeBooking.id)
+      setJoined(true)
+      useCallStore.getState().setIncoming(null)
+    } catch (error) {
+      useCallStore.getState().patchVideo({
+        error: error instanceof Error ? error.message : 'Could not join video call',
+      })
+    } finally {
+      setJoining(false)
+    }
   }
 
   async function hangUp() {
     await VideoCallService.leave()
-    await BookingService.complete(activeBooking.id)
-    streamRef.current?.getTracks().forEach((track) => track.stop())
     navigate(role === 'DESIGNER' ? '/designer/bookings' : `/bookings/${activeBooking.id}`)
   }
 
@@ -206,11 +238,12 @@ export function VideoCallPage({ role }: { role: 'CUSTOMER' | 'DESIGNER' }) {
         </div>
 
         <div className="mx-auto mt-6 w-full max-w-md space-y-3">
-          <Button fullWidth onClick={() => void join()}>
+          {video.error ? <p className="text-center text-xs text-danger">{video.error}</p> : null}
+          <Button fullWidth loading={joining} onClick={() => void join()}>
             Join Consultation
           </Button>
           <p className="text-center text-xs text-cream/50">
-            16:9 camera preview. Remote video is simulated — no live provider is connected.
+            LiveKit video consultation. Both sides join the same room for this booking.
           </p>
         </div>
       </div>
@@ -241,21 +274,29 @@ export function VideoCallPage({ role }: { role: 'CUSTOMER' | 'DESIGNER' }) {
         </span>
       </header>
 
+      <div className="px-4 text-ink">
+        <SessionBillingBar
+          booking={activeBooking}
+          designer={designer}
+          customerId={activeBooking.customerId}
+          canPay={role === 'CUSTOMER'}
+        />
+      </div>
+
       <div className="flex flex-1 items-center justify-center px-4 py-2">
         <div className="relative w-full max-w-4xl">
           <div className="relative aspect-video overflow-hidden rounded-[1.35rem] bg-black shadow-2xl">
-            <img
-              src={peer.avatarUrl}
-              alt=""
-              className="absolute inset-0 h-full w-full scale-110 object-cover opacity-30 blur-2xl"
-            />
-            <img
-              src={peer.avatarUrl}
-              alt={peer.name}
-              className="relative mx-auto h-full max-h-full w-auto object-contain"
+            <div className="absolute inset-0 flex items-center justify-center bg-[#241c28]">
+              <Avatar src={peer.avatarUrl} alt={peer.name} size={72} />
+            </div>
+            <video
+              ref={remoteRef}
+              playsInline
+              autoPlay
+              className="relative z-10 h-full w-full object-cover"
             />
             {video.status !== 'connected' ? (
-              <div className="absolute inset-0 flex items-center justify-center bg-black/35 text-sm">
+              <div className="absolute inset-0 z-20 flex items-center justify-center bg-black/35 text-sm">
                 {statusLabel}
               </div>
             ) : null}
@@ -263,7 +304,7 @@ export function VideoCallPage({ role }: { role: 'CUSTOMER' | 'DESIGNER' }) {
             <div className="absolute right-3 bottom-3 w-[28%] max-w-[200px] min-w-[112px] overflow-hidden rounded-xl border border-white/25 bg-black shadow-lg sm:right-4 sm:bottom-4">
               <div className="relative aspect-video">
                 {localVideo}
-                {!video.cameraOn || !previewReady ? (
+                {!video.cameraOn ? (
                   <div className="absolute inset-0 flex items-center justify-center bg-[#241c28]">
                     <Avatar src={user.avatarUrl} alt={user.name} size={36} />
                   </div>
@@ -319,9 +360,7 @@ export function VideoCallPage({ role }: { role: 'CUSTOMER' | 'DESIGNER' }) {
             <p className="mt-1 text-cream/70">
               {formatDate(activeBooking.date)} · {formatTime(activeBooking.startTime)} · {activeBooking.duration} min
             </p>
-            <p className="mt-2 text-xs text-cream/50">
-              Simulated consultation. A live provider such as WebRTC, Agora, or Twilio can replace this later.
-            </p>
+            <p className="mt-2 text-xs text-cream/50">LiveKit room: booking_{activeBooking.id}</p>
           </div>
         ) : null}
       </footer>

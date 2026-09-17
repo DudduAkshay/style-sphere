@@ -1,56 +1,81 @@
 import { Card } from '../../components/ui/Card'
 import { MetricCard } from '../../components/ui/MetricCard'
 import { PageHeader } from '../../components/ui/PageHeader'
+import { Button } from '../../components/ui/Button'
 import { formatINR } from '../../lib/format'
 import { DesignerService } from '../../services/designerService'
 import { EarningsService } from '../../services/earningsService'
+import { WalletService } from '../../services/walletService'
 import { useAuthStore } from '../../stores/authStore'
 import { useEarningsStore } from '../../stores/earningsStore'
+import { useWalletStore } from '../../stores/walletStore'
+import { useUiStore } from '../../stores/uiStore'
 import { CalendarCheck, Wallet } from 'lucide-react'
 
 export function EarningsPage() {
   const user = useAuthStore((state) => state.user)
+  const pushToast = useUiStore((state) => state.pushToast)
   useEarningsStore((state) => state.transactions)
+  useWalletStore((state) => state.accounts)
   const designer = user ? DesignerService.getByUserId(user.id) : undefined
-  if (!designer) return null
+  if (!user || !designer) return null
+
   const summary = EarningsService.summary(designer.id)
+  const wallet = WalletService.get(user.id)
   const chartItems = summary.items.slice(0, 8).reverse()
   const max = Math.max(...chartItems.map((item) => item.amount), 1)
+
+  function weeklyPayout() {
+    const amount = WalletService.weeklyPayout(user!.id)
+    if (amount <= 0) {
+      pushToast('No pending weekly payout yet', 'info')
+      return
+    }
+    pushToast(`Weekly payout of ${formatINR(amount)} credited to designer wallet`, 'success')
+  }
 
   return (
     <div>
       <PageHeader title="Earnings" showMenu />
-      <h2 className="mb-4 font-display text-[1.85rem] leading-tight">Your studio revenue</h2>
+      <h2 className="mb-4 font-display text-[1.85rem] leading-tight">Studio revenue & wallet</h2>
       <div className="grid grid-cols-2 gap-3">
         <MetricCard
           icon={<Wallet size={16} />}
-          label="Total Earnings"
-          value={formatINR(summary.total)}
-          actionLabel="All time"
+          label="Wallet balance"
+          value={formatINR(wallet.balance)}
+          actionLabel="Available"
           to="/designer/earnings"
         />
         <MetricCard
           icon={<Wallet size={16} />}
-          label="This Month"
-          value={formatINR(summary.thisMonth)}
-          actionLabel="View month"
+          label="Pending weekly"
+          value={formatINR(wallet.pendingPayout)}
+          actionLabel="Pays weekly"
           to="/designer/earnings"
         />
         <MetricCard
           icon={<Wallet size={16} />}
-          label="Pending Payout"
-          value={formatINR(summary.pendingPayout)}
-          actionLabel="Coming soon"
+          label="This Week"
+          value={formatINR(summary.thisWeek)}
+          actionLabel="Sessions"
           to="/designer/earnings"
         />
         <MetricCard
           icon={<CalendarCheck size={16} />}
           label="Completed Sessions"
           value={String(summary.completedCount)}
-          actionLabel="View bookings"
+          actionLabel="Bookings"
           to="/designer/bookings"
         />
       </div>
+
+      <Button className="mt-4 w-full" variant="gold" onClick={weeklyPayout}>
+        Run weekly payout now
+      </Button>
+      <p className="mt-2 text-xs text-muted">
+        Successful consultations credit pending payout. Designers are paid weekly into the wallet
+        balance (prototype — no bank transfer yet).
+      </p>
 
       <Card className="mt-5 border-lavender/20 bg-[linear-gradient(180deg,#fffbf7_0%,#fde7ed_120%)] p-4">
         <p className="text-sm font-semibold">Consultation revenue</p>
@@ -78,7 +103,7 @@ export function EarningsPage() {
                   day: 'numeric',
                   month: 'short',
                 })}{' '}
-                · {item.status === 'PENDING_PAYOUT' ? 'Pending payout' : 'Completed'}
+                · {item.status === 'PENDING_PAYOUT' ? 'Pending weekly payout' : 'Paid'}
               </p>
             </div>
             <p className="font-semibold text-gold-deep">{formatINR(item.amount)}</p>

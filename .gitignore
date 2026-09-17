@@ -13,7 +13,9 @@ dist-ssr
 *.local
 .env
 .env.*
-
+!.env.example
+livekit.secrets.local
+.tmp-wardrobe-frames/
 # Editor directories and files
 .vscode/*
 !.vscode/extensions.json

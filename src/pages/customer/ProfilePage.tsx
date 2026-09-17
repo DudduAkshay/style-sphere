@@ -7,22 +7,29 @@ import {
   LogOut,
   Settings,
   Sparkles,
+  Shirt,
+  Wallet,
 } from 'lucide-react'
 import { Link, useNavigate } from 'react-router-dom'
 import { Avatar } from '../../components/ui/Avatar'
 import { Button } from '../../components/ui/Button'
 import { Card } from '../../components/ui/Card'
 import { PageHeader } from '../../components/ui/PageHeader'
+import { formatINR } from '../../lib/format'
 import { AuthService } from '../../services/authService'
 import { FavoritesService } from '../../services/favoritesService'
 import { NotificationService } from '../../services/notificationService'
+import { WalletService } from '../../services/walletService'
 import { useAuthStore } from '../../stores/authStore'
 import { useFavoritesStore } from '../../stores/favoritesStore'
 import { useNailStudioStore } from '../../stores/nailStudioStore'
 import { useNotificationStore } from '../../stores/notificationStore'
 import { useUiStore } from '../../stores/uiStore'
+import { useWalletStore } from '../../stores/walletStore'
 
 const links = [
+  { to: '/wallet', label: 'Wallet', icon: Wallet, hint: 'Balance, escrow, top-ups' },
+  { to: '/wardrobe', label: 'Digital Wardrobe', icon: Shirt, hint: 'Try pieces in your fitting room' },
   { to: '/bookings', label: 'My Bookings', icon: CalendarCheck, hint: 'Upcoming and past consultations' },
   { to: '/studio/looks', label: 'Saved Looks', icon: Sparkles, hint: 'Nail looks from the studio' },
   { to: '/favorites', label: 'Favorites', icon: Heart, hint: 'Designers and designs you love' },
@@ -35,12 +42,14 @@ export function ProfilePage() {
   const pushToast = useUiStore((state) => state.pushToast)
   useFavoritesStore((state) => state.favorites)
   useNotificationStore((state) => state.notifications)
+  useWalletStore((state) => state.accounts)
   const looks = useNailStudioStore((state) => state.savedLooks).filter(
     (look) => look.customerId === user?.id,
   )
 
   if (!user) return null
 
+  const wallet = WalletService.get(user.id)
   const favoritesCount = FavoritesService.list(user.id).length
   const unread = NotificationService.unreadCount(user.id)
 
@@ -56,6 +65,7 @@ export function ProfilePage() {
         <div>
           <p className="font-display text-2xl">{user.name}</p>
           <p className="text-sm text-muted">{user.email}</p>
+          <p className="mt-1 text-xs font-medium text-gold-deep">Wallet {formatINR(wallet.balance)}</p>
           {user.phone ? <p className="mt-1 text-xs text-muted">{user.phone}</p> : null}
         </div>
       </Card>
@@ -108,7 +118,7 @@ export function ProfilePage() {
           {
             label: 'Payment Methods',
             icon: CreditCard,
-            onClick: () => pushToast('Mock wallet ready for Razorpay / Stripe later', 'info'),
+            onClick: () => navigate('/wallet'),
           },
           {
             label: 'Preferences',

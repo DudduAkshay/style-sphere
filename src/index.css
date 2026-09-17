@@ -144,6 +144,99 @@ select {
   animation: save-pop 0.32s ease;
 }
 
+/* Digital wardrobe — matching video hang / corner / fitting-room motion */
+@keyframes wardrobe-corner-in {
+  from {
+    clip-path: circle(0% at 100% 100%);
+    opacity: 0.35;
+  }
+  to {
+    clip-path: circle(140% at 100% 100%);
+    opacity: 1;
+  }
+}
+
+@keyframes wardrobe-sheet-in {
+  from {
+    opacity: 0;
+    transform: translateX(-18px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+@keyframes wardrobe-layer-in {
+  from {
+    opacity: 0;
+    transform: translateY(10px) scale(0.96);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes wardrobe-outfit-pop {
+  0% {
+    transform: scale(1);
+  }
+  45% {
+    transform: scale(1.035);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+
+@keyframes wardrobe-card-flash {
+  0%,
+  100% {
+    box-shadow: 0 12px 32px rgba(32, 24, 32, 0.12);
+  }
+  40% {
+    box-shadow: 0 0 0 3px rgba(255, 138, 61, 0.55), 0 16px 36px rgba(255, 138, 61, 0.2);
+  }
+}
+
+.wardrobe-corner-fill {
+  clip-path: circle(0% at 100% 100%);
+  border-top-left-radius: 1.75rem;
+  transition: clip-path 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.wardrobe-card:hover .wardrobe-corner-fill,
+.wardrobe-card:focus-within .wardrobe-corner-fill {
+  clip-path: circle(140% at 100% 100%);
+  animation: wardrobe-corner-in 0.38s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.wardrobe-card-flash {
+  animation: wardrobe-card-flash 0.7s ease;
+}
+
+.wardrobe-layer {
+  animation: wardrobe-layer-in 0.42s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.wardrobe-outfit-pop {
+  animation: wardrobe-outfit-pop 0.48s ease;
+}
+
+.wardrobe-pick {
+  animation: wardrobe-layer-in 0.35s ease both;
+}
+
+.fitting-room-sheet {
+  animation: wardrobe-sheet-in 0.35s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.fitting-room {
+  animation: wardrobe-sheet-in 0.4s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+
 .no-scrollbar::-webkit-scrollbar {
   display: none;
 }

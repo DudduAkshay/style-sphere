@@ -81,16 +81,16 @@ export function HomePage() {
             </p>
             <div className="mt-6 flex flex-wrap gap-3">
               <Link
-                to="/explore"
+                to="/wardrobe"
                 className="inline-flex min-h-12 items-center justify-center rounded-full bg-lavender px-6 text-sm font-semibold text-white shadow-[0_8px_20px_rgba(233,87,120,0.22)]"
               >
-                Explore Experts
+                Open Digital Wardrobe
               </Link>
               <Link
-                to="/studio"
+                to="/explore"
                 className="inline-flex min-h-12 items-center justify-center rounded-full border border-line bg-cream px-6 text-sm font-semibold text-ink"
               >
-                Try AI Nail Studio
+                Explore Experts
               </Link>
             </div>
           </div>

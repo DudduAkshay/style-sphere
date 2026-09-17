@@ -12,7 +12,6 @@ import { Badge } from '../../components/ui/Badge'
 import { Card } from '../../components/ui/Card'
 import { MetricCard } from '../../components/ui/MetricCard'
 import { PageHeader } from '../../components/ui/PageHeader'
-import { mockUsers } from '../../data/mock'
 import { BOOKING_STATUS_LABELS } from '../../constants'
 import { consultationLabel, formatDate, formatINR, formatTime, todayISO } from '../../lib/format'
 import { BookingService } from '../../services/bookingService'
@@ -34,7 +33,17 @@ export function DashboardPage() {
   useBookingStore((state) => state.bookings)
   useEarningsStore((state) => state.transactions)
   const designer = user ? DesignerService.getByUserId(user.id) : undefined
-  if (!designer) return <p>Designer profile missing.</p>
+  if (!designer) {
+    return (
+      <div>
+        <PageHeader title="Dashboard" showMenu />
+        <p className="text-sm text-muted">Complete your designer profile to open the portal.</p>
+        <Link to="/designer/profile" className="mt-4 inline-flex text-sm font-semibold text-lavender">
+          Complete profile
+        </Link>
+      </div>
+    )
+  }
 
   const bookings = BookingService.listForDesigner(designer.id)
   const today = todayISO()
@@ -122,19 +131,19 @@ export function DashboardPage() {
 
       <h3 className="mt-7 font-display text-2xl">Recent Bookings</h3>
       <div className="mt-3 space-y-2.5">
-        {recent.map((booking) => {
-          const customer = mockUsers.find((item) => item.id === booking.customerId)
+          {recent.map((booking) => {
+          const customerName = booking.customerName ?? 'Client'
           return (
             <Card key={booking.id} className="ss-card-hover p-3.5">
               <div className="flex items-center gap-3">
                 <Avatar
-                  src={customer?.avatarUrl ?? '/images/customers/aisha.svg'}
-                  alt={customer?.name ?? 'Client'}
+                  src={booking.customerAvatarUrl ?? '/images/customers/aisha.svg'}
+                  alt={customerName}
                   size={44}
                 />
                 <div className="min-w-0 flex-1">
                   <div className="flex items-start justify-between gap-2">
-                    <p className="truncate font-semibold">{customer?.name}</p>
+                    <p className="truncate font-semibold">{customerName}</p>
                     <Badge tone={statusTone(booking.status)}>
                       {BOOKING_STATUS_LABELS[booking.status]}
                     </Badge>

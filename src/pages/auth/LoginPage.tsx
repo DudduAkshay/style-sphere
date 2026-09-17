@@ -10,8 +10,8 @@ import { useUiStore } from '../../stores/uiStore'
 export function LoginPage() {
   const navigate = useNavigate()
   const pushToast = useUiStore((state) => state.pushToast)
-  const [email, setEmail] = useState(CUSTOMER_DEMO_EMAIL)
-  const [password, setPassword] = useState(DEMO_PASSWORD)
+  const [email, setEmail] = useState('')
+  const [password, setPassword] = useState('')
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
@@ -40,6 +40,7 @@ export function LoginPage() {
         target === 'customer' ? CUSTOMER_DEMO_EMAIL : DESIGNER_DEMO_EMAIL,
         DEMO_PASSWORD,
       )
+      pushToast(`Signed in as ${user.name.split(' ')[0]}`, 'success')
       navigate(user.role === 'DESIGNER' ? '/designer' : '/home', { replace: true })
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Sign in failed.')
@@ -51,7 +52,7 @@ export function LoginPage() {
   return (
     <Card className="p-6">
       <h1 className="font-display text-3xl">Welcome back</h1>
-      <p className="mt-1 text-sm text-muted">Sign in to continue to StyleSphere.</p>
+      <p className="mt-1 text-sm text-muted">Email + password. No confirmation email needed.</p>
       <form className="mt-6 space-y-4" onSubmit={submit}>
         <Field label="Email">
           <TextInput
@@ -60,6 +61,7 @@ export function LoginPage() {
             required
             value={email}
             onChange={(event) => setEmail(event.target.value)}
+            placeholder="you@example.com"
           />
         </Field>
         <Field label="Password">
@@ -69,6 +71,7 @@ export function LoginPage() {
             required
             value={password}
             onChange={(event) => setPassword(event.target.value)}
+            placeholder="Your password"
           />
         </Field>
         {error ? <p className="text-sm text-danger">{error}</p> : null}
@@ -87,7 +90,7 @@ export function LoginPage() {
       <p className="mt-5 text-center text-sm text-muted">
         New here?{' '}
         <Link to="/signup" className="font-medium text-lavender">
-          Create a customer account
+          Create an account
         </Link>
       </p>
     </Card>

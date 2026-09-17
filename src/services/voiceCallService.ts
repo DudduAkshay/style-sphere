@@ -1,70 +1,50 @@
+import { LiveKitCallService } from './livekitCallService'
 import { useCallStore } from '../stores/callStore'
 import type { CallStatus } from '../types'
 
-let timer: number | undefined
-let connectTimer: number | undefined
-
-function clearTimers() {
-  if (timer) window.clearInterval(timer)
-  if (connectTimer) window.clearTimeout(connectTimer)
-  timer = undefined
-  connectTimer = undefined
-}
-
 export const VoiceCallService = {
   async join(bookingId: string): Promise<void> {
-    clearTimers()
-    useCallStore.getState().patchVoice({
-      bookingId,
-      status: 'connecting',
-      muted: false,
-      speakerOn: true,
-      startedAt: null,
-      durationSeconds: 0,
-    })
-    connectTimer = window.setTimeout(() => {
+    try {
+      await LiveKitCallService.join(bookingId, 'VOICE', 'join')
+    } catch (error) {
       useCallStore.getState().patchVoice({
-        status: 'connected',
-        startedAt: Date.now(),
+        status: 'ended',
+        error: error instanceof Error ? error.message : 'Voice call failed',
       })
-      timer = window.setInterval(() => {
-        const session = useCallStore.getState().voice
-        if (session.status !== 'connected' || !session.startedAt) return
-        useCallStore.getState().patchVoice({
-          durationSeconds: Math.floor((Date.now() - session.startedAt) / 1000),
-        })
-      }, 1000)
-    }, 1600)
+      throw error
+    }
   },
 
-  simulateReconnect() {
-    useCallStore.getState().patchVoice({ status: 'reconnecting' })
-    window.setTimeout(() => {
-      const session = useCallStore.getState().voice
-      if (session.status === 'reconnecting') {
-        useCallStore.getState().patchVoice({ status: 'connected' })
-      }
-    }, 1400)
+  async accept(bookingId: string): Promise<void> {
+    await LiveKitCallService.accept(bookingId, 'VOICE')
+  },
+
+  async reject(bookingId: string): Promise<void> {
+    await LiveKitCallService.reject(bookingId, 'VOICE')
+  },
+
+  async miss(bookingId: string): Promise<void> {
+    await LiveKitCallService.miss(bookingId, 'VOICE')
   },
 
   toggleMute() {
-    const session = useCallStore.getState().voice
-    useCallStore.getState().patchVoice({ muted: !session.muted })
+    void LiveKitCallService.toggleMute('VOICE')
   },
 
   toggleSpeaker() {
-    const session = useCallStore.getState().voice
-    useCallStore.getState().patchVoice({ speakerOn: !session.speakerOn })
+    LiveKitCallService.toggleSpeaker('VOICE')
   },
 
   async leave(): Promise<void> {
-    clearTimers()
-    useCallStore.getState().patchVoice({ status: 'ended' })
+    await LiveKitCallService.leave('VOICE')
   },
 
   reset() {
-    clearTimers()
-    useCallStore.getState().resetVoice()
+    void LiveKitCallService.reset('VOICE')
+  },
+
+  softDisconnect() {
+    void LiveKitCallService.softDisconnect()
   },
 
   getStatus(): CallStatus {

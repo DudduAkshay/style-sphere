@@ -1,10 +1,10 @@
-import { CalendarCheck, Compass, Home, Sparkles, UserRound } from 'lucide-react'
+import { CalendarCheck, Compass, Home, Shirt, UserRound } from 'lucide-react'
 import { NavLink } from 'react-router-dom'
 
 const items = [
   { to: '/home', label: 'Home', icon: Home },
   { to: '/explore', label: 'Explore', icon: Compass },
-  { to: '/studio', label: 'Nail Studio', icon: Sparkles },
+  { to: '/wardrobe', label: 'Wardrobe', icon: Shirt },
   { to: '/bookings', label: 'Bookings', icon: CalendarCheck },
   { to: '/profile', label: 'Profile', icon: UserRound },
 ]

@@ -3,8 +3,15 @@ import { useEffect, useRef, useState } from 'react'
 import { Avatar } from '../ui/Avatar'
 import { Badge } from '../ui/Badge'
 import { BOOKING_STATUS_LABELS } from '../../constants'
-import { ChatService } from '../../services/chatService'
+import { ChatService, type ChatConnectionStatus } from '../../services/chatService'
 import type { Booking, ChatMessage } from '../../types'
+
+function statusLabel(status: ChatConnectionStatus) {
+  if (status === 'connecting') return 'Connecting…'
+  if (status === 'reconnecting') return 'Reconnecting…'
+  if (status === 'error') return 'Connection issue — retrying may help'
+  return null
+}
 
 export function ChatThread({
   booking,
@@ -12,21 +19,42 @@ export function ChatThread({
   peerName,
   peerAvatar,
   peerOnline,
+  sessionLocked = false,
 }: {
   booking: Booking
   selfId: string
   peerName: string
   peerAvatar: string
   peerOnline?: boolean
+  /** When paid time is over, block sending until customer extends */
+  sessionLocked?: boolean
 }) {
   const [messages, setMessages] = useState<ChatMessage[]>(() => ChatService.list(booking.id))
   const [text, setText] = useState('')
   const [attachmentName, setAttachmentName] = useState<string | undefined>()
+  const [loading, setLoading] = useState(true)
+  const [sending, setSending] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+  const [connection, setConnection] = useState<ChatConnectionStatus>('connecting')
   const endRef = useRef<HTMLDivElement>(null)
   const fileRef = useRef<HTMLInputElement>(null)
 
   useEffect(() => {
-    return ChatService.subscribe(booking.id, setMessages)
+    setLoading(true)
+    setError(null)
+    const unsub = ChatService.subscribe(
+      booking.id,
+      (next) => {
+        setMessages(next)
+        setLoading(false)
+      },
+      (status) => {
+        setConnection(status)
+        if (status === 'error') setError('Could not stay connected to chat.')
+        if (status === 'connected') setError(null)
+      },
+    )
+    return unsub
   }, [booking.id])
 
   useEffect(() => {
@@ -34,16 +62,30 @@ export function ChatThread({
   }, [messages.length])
 
   async function send() {
-    if (!text.trim() && !attachmentName) return
-    await ChatService.send({
-      bookingId: booking.id,
-      senderId: selfId,
-      text: text.trim() || `Shared ${attachmentName}`,
-      attachmentName,
-    })
-    setText('')
-    setAttachmentName(undefined)
+    if (sessionLocked) {
+      setError('Paid time is over. Extend 5 / 10 / 15 minutes to keep chatting.')
+      return
+    }
+    if ((!text.trim() && !attachmentName) || sending) return
+    setSending(true)
+    setError(null)
+    try {
+      await ChatService.send({
+        bookingId: booking.id,
+        senderId: selfId,
+        text: text.trim() || `Shared ${attachmentName}`,
+        attachmentName,
+      })
+      setText('')
+      setAttachmentName(undefined)
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Could not send message.')
+    } finally {
+      setSending(false)
+    }
   }
+
+  const connectionHint = statusLabel(connection)
 
   return (
     <div className="flex min-h-[70dvh] flex-col">
@@ -56,7 +98,16 @@ export function ChatThread({
         <Badge>{BOOKING_STATUS_LABELS[booking.status]}</Badge>
       </header>
 
+      {connectionHint ? <p className="mt-2 text-xs text-muted">{connectionHint}</p> : null}
+      {error ? <p className="mt-2 text-xs text-danger">{error}</p> : null}
+
       <div className="mt-4 flex-1 space-y-3 overflow-y-auto">
+        {loading && messages.length === 0 ? (
+          <p className="text-sm text-muted">Loading messages…</p>
+        ) : null}
+        {!loading && messages.length === 0 ? (
+          <p className="text-sm text-muted">No messages yet. Say hello.</p>
+        ) : null}
         {messages.map((message) => {
           const mine = message.senderId === selfId
           return (
@@ -107,14 +158,16 @@ export function ChatThread({
         <input
           value={text}
           onChange={(event) => setText(event.target.value)}
-          placeholder="Write a message"
+          placeholder={sessionLocked ? 'Extend time to continue…' : 'Write a message'}
           aria-label="Message"
-          className="min-h-12 flex-1 rounded-2xl border border-line bg-cream px-4 text-sm"
+          disabled={sessionLocked}
+          className="min-h-12 flex-1 rounded-2xl border border-line bg-cream px-4 text-sm disabled:opacity-60"
         />
         <button
           type="submit"
           aria-label="Send"
-          className="inline-flex h-12 w-12 items-center justify-center rounded-2xl bg-lavender text-white"
+          disabled={sending || sessionLocked}
+          className="inline-flex h-12 w-12 items-center justify-center rounded-2xl bg-lavender text-white disabled:opacity-60"
         >
           <Send size={18} />
         </button>
