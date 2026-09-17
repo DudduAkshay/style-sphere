@@ -16,19 +16,21 @@ export function IncomingCallHost() {
   if (!user) return null
   const invite = CallInviteService.ringingFor(user.id)
   if (!invite) return null
-  const booking = BookingService.getById(invite.bookingId)
+  const activeUser = user
+  const activeInvite = invite
+  const booking = BookingService.getById(activeInvite.bookingId)
   const from =
-    mockUsers.find((item) => item.id === invite.fromUserId) ??
-    DesignerService.list().find((item) => item.userId === invite.fromUserId)
+    mockUsers.find((item) => item.id === activeInvite.fromUserId) ??
+    DesignerService.list().find((item) => item.userId === activeInvite.fromUserId)
 
   async function accept() {
-    await CallInviteService.setStatus(invite.id, 'accepted')
+    await CallInviteService.setStatus(activeInvite.id, 'accepted')
     if (booking) await BookingService.start(booking.id)
-    navigate(callPath(user.role, invite.type, invite.bookingId))
+    navigate(callPath(activeUser.role, activeInvite.type, activeInvite.bookingId))
   }
 
   async function decline() {
-    await CallInviteService.setStatus(invite.id, 'declined')
+    await CallInviteService.setStatus(activeInvite.id, 'declined')
   }
 
   return (
@@ -36,11 +38,11 @@ export function IncomingCallHost() {
       <div className="w-full max-w-md rounded-[1.6rem] bg-cream p-5 shadow-2xl">
         <p className="text-[11px] font-semibold tracking-[0.16em] text-gold-deep uppercase">Incoming call · Demo Mode</p>
         <div className="mt-3 flex items-center gap-3">
-          {invite.type === 'VIDEO' ? <Video className="text-lavender" /> : <Phone className="text-lavender" />}
+          {activeInvite.type === 'VIDEO' ? <Video className="text-lavender" /> : <Phone className="text-lavender" />}
           <div>
             <p className="font-display text-2xl">{from?.name ?? 'Customer'}</p>
             <p className="text-sm text-muted">
-              Simulated {invite.type === 'VIDEO' ? 'video' : 'voice'} consultation — not a live call.
+              Simulated {activeInvite.type === 'VIDEO' ? 'video' : 'voice'} consultation — not a live call.
             </p>
           </div>
         </div>

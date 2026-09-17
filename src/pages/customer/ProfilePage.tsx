@@ -1,6 +1,7 @@
 import {
   Bell,
   CalendarCheck,
+  Camera,
   CreditCard,
   Heart,
   HelpCircle,
@@ -30,6 +31,7 @@ import { useWalletStore } from '../../stores/walletStore'
 const links = [
   { to: '/wallet', label: 'Wallet', icon: Wallet, hint: 'Balance, escrow, top-ups' },
   { to: '/wardrobe', label: 'Digital Wardrobe', icon: Shirt, hint: 'Try pieces in your fitting room' },
+  { to: '/virtual-try-on', label: 'Virtual Try-On', icon: Camera, hint: 'Opaque Mode fashion try-on' },
   { to: '/bookings', label: 'My Bookings', icon: CalendarCheck, hint: 'Upcoming and past consultations' },
   { to: '/studio/looks', label: 'Saved Looks', icon: Sparkles, hint: 'Nail looks from the studio' },
   { to: '/favorites', label: 'Favorites', icon: Heart, hint: 'Designers and designs you love' },

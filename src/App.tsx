@@ -28,15 +28,18 @@ import { NailColorsPage } from './pages/customer/NailColorsPage'
 import { NailDesignsPage } from './pages/customer/NailDesignsPage'
 import { NailStudioPage } from './pages/customer/NailStudioPage'
 import { NotificationsPage } from './pages/customer/NotificationsPage'
+import { PersonaDetailsPage } from './pages/customer/PersonaDetailsPage'
 import { ProfilePage } from './pages/customer/ProfilePage'
 import { SearchPage } from './pages/customer/SearchPage'
 import { TryOnPage } from './pages/customer/TryOnPage'
+import { VirtualTryOnPage } from './pages/customer/VirtualTryOnPage'
 import { CustomerWalletPage } from './pages/customer/WalletPage'
 import { WardrobePage } from './pages/customer/WardrobePage'
 import { AvailabilityPage } from './pages/designer/AvailabilityPage'
 import { DashboardPage } from './pages/designer/DashboardPage'
 import { DesignerBookingsPage } from './pages/designer/DesignerBookingsPage'
 import { DesignerChatPage } from './pages/designer/DesignerChatPage'
+import { DesignerOnboardingPage } from './pages/designer/DesignerOnboardingPage'
 import { DesignerProfileManagePage } from './pages/designer/DesignerProfilePage'
 import { EarningsPage } from './pages/designer/EarningsPage'
 import { MessagesPage } from './pages/designer/MessagesPage'
@@ -64,6 +67,7 @@ export default function App() {
             <Route path="/" element={<RoleHomeRedirect />} />
 
             <Route element={<RequireRole role="CUSTOMER" />}>
+              <Route path="/onboarding" element={<PersonaDetailsPage />} />
               <Route element={<CustomerShell />}>
                 <Route path="/home" element={<HomePage />} />
                 <Route path="/explore" element={<ExplorePage />} />
@@ -73,6 +77,7 @@ export default function App() {
                 <Route path="/wallet" element={<CustomerWalletPage />} />
                 <Route path="/studio" element={<NailStudioPage />} />
                 <Route path="/wardrobe" element={<WardrobePage />} />
+                <Route path="/virtual-try-on" element={<VirtualTryOnPage />} />
                 <Route path="/studio/analyze" element={<AnalyzePage />} />
                 <Route path="/studio/colors" element={<NailColorsPage />} />
                 <Route path="/studio/designs" element={<NailDesignsPage />} />
@@ -95,6 +100,7 @@ export default function App() {
             </Route>
 
             <Route element={<RequireRole role="DESIGNER" />}>
+              <Route path="/designer/onboarding" element={<DesignerOnboardingPage />} />
               <Route element={<DesignerShell />}>
                 <Route path="/designer" element={<DashboardPage />} />
                 <Route path="/designer/verify" element={<DesignerVerifyPage />} />

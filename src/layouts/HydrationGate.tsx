@@ -9,6 +9,7 @@ import { useEarningsStore } from '../stores/earningsStore'
 import { useFavoritesStore } from '../stores/favoritesStore'
 import { useNailStudioStore } from '../stores/nailStudioStore'
 import { useNotificationStore } from '../stores/notificationStore'
+import { useVirtualTryOnStore } from '../stores/virtualTryOnStore'
 import { useWardrobeStore } from '../stores/wardrobeStore'
 
 function storesHydrated() {
@@ -19,7 +20,8 @@ function storesHydrated() {
     useFavoritesStore.persist.hasHydrated() &&
     useNotificationStore.persist.hasHydrated() &&
     useBookingStore.persist.hasHydrated() &&
-    useWardrobeStore.persist.hasHydrated()
+    useWardrobeStore.persist.hasHydrated() &&
+    useVirtualTryOnStore.persist.hasHydrated()
   )
 }
 
@@ -31,11 +33,11 @@ export function HydrationGate({ children }: { children: ReactNode }) {
     void AuthService.initialize()
   }, [])
 
-  // Designers/bookings require an authenticated session (RLS). Refresh after auth is ready,
-  // and again when the signed-in user changes (e.g. new designer signup).
+  // Designers/bookings require an authenticated session (RLS + GRANT to authenticated only).
+  // Skip while logged out — anon correctly receives 401/permission denied by schema design.
   const userId = useAuthStore((state) => state.user?.id)
   useEffect(() => {
-    if (!authInitialized) return
+    if (!authInitialized || !userId) return
     void Promise.all([DesignerService.refreshFromSupabase(), BookingService.refreshFromSupabase()])
   }, [authInitialized, userId])
 
@@ -49,6 +51,7 @@ export function HydrationGate({ children }: { children: ReactNode }) {
       useNotificationStore.persist.onFinishHydration(() => setStoresReady(storesHydrated())),
       useBookingStore.persist.onFinishHydration(() => setStoresReady(storesHydrated())),
       useWardrobeStore.persist.onFinishHydration(() => setStoresReady(storesHydrated())),
+      useVirtualTryOnStore.persist.onFinishHydration(() => setStoresReady(storesHydrated())),
     ]
     setStoresReady(storesHydrated())
     return () => unsubs.forEach((unsub) => unsub())

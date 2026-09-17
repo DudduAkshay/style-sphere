@@ -1,4 +1,5 @@
 import type { User as AuthUser } from '@supabase/supabase-js'
+import { CUSTOMER_DEMO_EMAIL, DEMO_PASSWORD, DESIGNER_DEMO_EMAIL } from '../constants'
 import { supabase } from '../lib/supabaseClient'
 import { useAuthStore, type SessionUser } from '../stores/authStore'
 import type { Role } from '../types'
@@ -150,5 +151,11 @@ export const AuthService = {
 
   getSession(): SessionUser | null {
     return useAuthStore.getState().user
+  },
+
+  async switchPortal(target: Role): Promise<SessionUser> {
+    await this.logout()
+    const email = target === 'DESIGNER' ? DESIGNER_DEMO_EMAIL : CUSTOMER_DEMO_EMAIL
+    return this.login(email, DEMO_PASSWORD)
   },
 }

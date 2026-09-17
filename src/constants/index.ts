@@ -2,8 +2,10 @@ import type {
   BookingStatus,
   ComplexionId,
   ConsultationType,
+  NailArtCategory,
   PaymentMethod,
   Role,
+  SkinToneId,
   StylePreferenceId,
   Weekday,
 } from '../types'
@@ -28,6 +30,17 @@ export const BOOKING_STATUSES = {
   COMPLETED: 'COMPLETED',
   NO_SHOW: 'NO_SHOW',
 } as const satisfies Record<string, BookingStatus>
+
+export const NAIL_ART_CATEGORIES: NailArtCategory[] = [
+  'Minimal',
+  'Elegant',
+  'Trendy',
+  'Glitter',
+  'Bridal',
+  'Party',
+]
+
+export const SKIN_TONE_IDS: SkinToneId[] = ['fair', 'light', 'medium', 'tan', 'deep']
 
 export const WEEKDAYS: Weekday[] = [
   'monday',

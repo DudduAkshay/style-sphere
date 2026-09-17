@@ -2,6 +2,7 @@ import { Search, Sparkles } from 'lucide-react'
 import { useEffect } from 'react'
 import { Link } from 'react-router-dom'
 import { FittingRoomPanel } from '../../components/wardrobe/FittingRoomPanel'
+import { MyWardrobeSection } from '../../components/wardrobe/MyWardrobeSection'
 import { WardrobeProductCard } from '../../components/wardrobe/WardrobeProductCard'
 import { PageHeader } from '../../components/ui/PageHeader'
 import { WARDROBE_CATEGORIES, WardrobeService } from '../../services/wardrobeService'
@@ -52,6 +53,8 @@ export function WardrobePage() {
         </div>
 
         <div>
+          <MyWardrobeSection />
+
           <div className="mb-4 flex flex-wrap items-end justify-between gap-3">
             <div>
               <h2 className="font-display text-3xl">New Arrivals</h2>

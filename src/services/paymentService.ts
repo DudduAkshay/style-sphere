@@ -1,7 +1,7 @@
 import { createId, wait } from '../lib/format'
 import { usePaymentStore } from '../stores/paymentStore'
 import { WalletService } from './walletService'
-import type { BookingDraft, Payment } from '../types'
+import type { BookingDraft, Payment, PaymentMethod } from '../types'
 
 export const PaymentService = {
   /**
@@ -46,7 +46,10 @@ export const PaymentService = {
   },
 
   /** @deprecated use chargeFromWallet */
-  async charge(draft: BookingDraft): Promise<Payment> {
+  async charge(
+    draft: BookingDraft,
+    meta?: { method?: PaymentMethod; methodLabel?: string },
+  ): Promise<Payment> {
     usePaymentStore.getState().setDraft(draft)
     usePaymentStore.getState().setStatus('loading')
     try {
@@ -57,6 +60,8 @@ export const PaymentService = {
         currency: 'INR',
         status: 'SUCCESS',
         provider: 'mock',
+        method: meta?.method,
+        methodLabel: meta?.methodLabel,
         createdAt: new Date().toISOString(),
       }
       usePaymentStore.getState().setPayment(payment)

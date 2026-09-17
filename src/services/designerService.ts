@@ -1,4 +1,5 @@
 import { mockAvailability, mockDesigners, mockPortfolio, mockReviews } from '../data/mock'
+import { STYLE_TO_SPECIALTIES } from '../constants'
 import { supabase } from '../lib/supabaseClient'
 import { useAuthStore } from '../stores/authStore'
 import { useDesignerStore } from '../stores/designerStore'
@@ -12,6 +13,7 @@ import type {
   DesignerPortfolioItem,
   DesignerPricing,
   Review,
+  StylePreferenceId,
   Weekday,
 } from '../types'
 
@@ -156,6 +158,15 @@ function applyFilters(designers: Designer[], filters: DesignerFilters): Designer
     }
     return true
   })
+}
+
+export function designerMatchScore(designer: Designer, needs: StylePreferenceId[] = []): number {
+  if (needs.length === 0) return 0
+  return needs.reduce((score, need) => {
+    const specialties = STYLE_TO_SPECIALTIES[need] ?? []
+    const hits = specialties.filter((item) => designer.specialties.includes(item)).length
+    return score + hits
+  }, 0)
 }
 
 export const DesignerService = {

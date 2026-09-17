@@ -11,6 +11,24 @@ export type BookingStatus =
   | 'COMPLETED'
   | 'NO_SHOW'
 
+export type NailArtCategory =
+  | 'Minimal'
+  | 'Elegant'
+  | 'Trendy'
+  | 'Glitter'
+  | 'Bridal'
+  | 'Party'
+
+export type SkinToneId = 'fair' | 'light' | 'medium' | 'tan' | 'deep'
+
+export type NailOccasion =
+  | 'Everyday'
+  | 'Work'
+  | 'Date Night'
+  | 'Festive'
+  | 'Bridal'
+  | 'Party'
+
 export type Weekday =
   | 'monday'
   | 'tuesday'
@@ -132,6 +150,86 @@ export interface Designer {
   verified: boolean
   location: string
   clientsServed: number
+}
+
+export interface Outfit {
+  id: string
+  customerId: string
+  imageUrl: string
+  createdAt: string
+}
+
+export interface NailColor {
+  id: string
+  name: string
+  hex: string
+  matchScore: number
+  description: string
+}
+
+export type NailPattern =
+  | 'french'
+  | 'dots'
+  | 'marble'
+  | 'glitter'
+  | 'floral'
+  | 'solid'
+  | 'chrome'
+  | 'line'
+
+export interface NailArtDesign {
+  id: string
+  name: string
+  category: NailArtCategory
+  imageUrl: string
+  matchingColorId: string
+  accentHex?: string
+  style: string
+  matchScore: number
+  pattern: NailPattern
+  occasions: NailOccasion[]
+  preferredTones: SkinToneId[]
+  skinToneScores: Record<SkinToneId, number>
+}
+
+export interface SkinTone {
+  id: SkinToneId
+  label: string
+  hex: string
+  handImageUrl: string
+}
+
+export interface NailRecommendationProfile {
+  designId: string
+  occasions: NailOccasion[]
+  skinToneScores: Record<SkinToneId, number>
+}
+
+export interface NailColorRecommendationProfile {
+  colorId: string
+  occasions: NailOccasion[]
+  skinToneScores: Record<SkinToneId, number>
+}
+
+export interface NailLook {
+  id: string
+  customerId: string
+  name: string
+  outfitId?: string
+  outfitImageUrl?: string
+  colorId: string
+  designId: string
+  skinTone: SkinToneId
+  createdAt: string
+}
+
+export interface OutfitAnalysis {
+  dominantColors: { name: string; hex: string }[]
+  style: string
+  pattern: string
+  occasion: string
+  vibe: string
+  recommendedNailTones: string[]
 }
 
 export interface Booking {
@@ -261,8 +359,8 @@ export interface TimeSlot {
 export interface BookingDraft {
   designerId: string
   type: ConsultationType
-  packageId: string
-  packageName: string
+  packageId?: string
+  packageName?: string
   duration: number
   date: string
   startTime: string
@@ -285,7 +383,7 @@ export interface DesignerFilters {
   needs?: StylePreferenceId[]
 }
 
-export type FavoriteType = 'designer'
+export type FavoriteType = 'designer' | 'nailDesign' | 'look'
 
 export interface Favorite {
   id: string
@@ -340,4 +438,42 @@ export interface WardrobeItem {
   layerUrl: string
   brand?: string
   tags?: string[]
+  /** User-uploaded personal clothing (not store catalog). */
+  userUploaded?: boolean
+  customerId?: string
+}
+
+/** Fashion Opaque Mode Virtual Try-On (separate from Nail Studio try-on). */
+export type VirtualTryOnSourceKind = 'upload' | 'camera-frame'
+export type VirtualTryOnMode = 'opaque'
+export type VirtualTryOnProviderId = 'mock-demo'
+
+export interface VirtualTryOnRequest {
+  sourceKind: VirtualTryOnSourceKind
+  /** User photo / camera frame (session data URL) */
+  userImage: string
+  wardrobeItemId: string
+  /** Wardrobe garment image used for opaque fitting */
+  garmentImage: string
+  mode: VirtualTryOnMode
+}
+
+export interface VirtualTryOnResult {
+  resultImage: string
+  wardrobeItemId: string
+  status: 'ready' | 'failed'
+  provider: VirtualTryOnProviderId
+  mode: VirtualTryOnMode
+  note: string
+  processedAt: string
+}
+
+export interface SavedVirtualTryOnLook {
+  id: string
+  customerId: string
+  wardrobeItemId: string
+  garmentName: string
+  garmentImageUrl: string
+  resultImage: string
+  createdAt: string
 }

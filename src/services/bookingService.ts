@@ -382,4 +382,16 @@ export const BookingService = {
     useBookingStore.getState().setStatus(id, 'CANCELLED')
     return { ...current, status: 'CANCELLED' as const }
   },
+
+  async patch(id: string, patch: Partial<Booking>): Promise<Booking> {
+    const current = this.getById(id)
+    if (!current) throw new Error('Booking not found.')
+    const updated = { ...current, ...patch, id }
+    useBookingStore.getState().upsert(updated)
+    return updated
+  },
+
+  async reschedule(id: string, date: string, startTime: string, endTime: string) {
+    return this.patch(id, { date, startTime, endTime, status: 'CONFIRMED' })
+  },
 }

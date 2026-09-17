@@ -81,7 +81,6 @@ export function WardrobeProductCard({ item }: { item: WardrobeItem }) {
         </div>
       </div>
 
-      {/* Exact video interaction: orange quarter-circle corner CTA */}
       <button
         type="button"
         aria-label="Add to look"

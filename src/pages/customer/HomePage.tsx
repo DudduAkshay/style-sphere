@@ -5,6 +5,7 @@ import {
   MessageCircle,
   Phone,
   ShieldCheck,
+  Shirt,
   Sparkles,
   Star,
   Video,
@@ -127,10 +128,11 @@ export function HomePage() {
       {/* Quick services */}
       <section>
         <h3 className="font-display text-[1.85rem]">Quick Services</h3>
-        <p className="mt-1 text-sm text-muted">Two core modules — nails and designer consultations.</p>
-        <div className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+        <p className="mt-1 text-sm text-muted">Nails, fashion try-on, and designer consultations.</p>
+        <div className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5">
           {[
             { to: '/studio', icon: Sparkles, title: 'AI Nail Studio', body: 'Find nails that match your outfit.' },
+            { to: '/virtual-try-on', icon: Shirt, title: 'Virtual Try-On', body: 'Opaque Mode fashion try-on with photo or camera.' },
             { to: '/explore', icon: Star, title: 'Designer Consultation', body: 'Talk to a fashion expert.' },
             { to: '/explore?type=VIDEO', icon: Video, title: 'Video Styling', body: 'Get personalized styling advice.' },
             { to: '/explore?type=CHAT', icon: MessageCircle, title: 'Chat With Expert', body: 'Quick style guidance.' },

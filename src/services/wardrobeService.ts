@@ -1,3 +1,4 @@
+import { createId } from '../lib/format'
 import { mockWardrobeItems } from '../data/mock/wardrobe'
 import { useWardrobeStore } from '../stores/wardrobeStore'
 import type { WardrobeCategory, WardrobeItem } from '../types'
@@ -28,7 +29,40 @@ export const WardrobeService = {
   },
 
   getById(id: string) {
-    return useWardrobeStore.getState().items.find((item) => item.id === id)
+    const state = useWardrobeStore.getState()
+    return state.userClothes.find((item) => item.id === id) ?? state.items.find((item) => item.id === id)
+  },
+
+  /** Personal uploaded clothes only (Virtual Try-On source). */
+  listUserClothes(customerId?: string): WardrobeItem[] {
+    const clothes = useWardrobeStore.getState().userClothes
+    if (!customerId) return clothes
+    return clothes.filter((item) => !item.customerId || item.customerId === customerId)
+  },
+
+  addUserClothes(input: {
+    customerId: string
+    name: string
+    imageDataUrl: string
+    category?: Exclude<WardrobeCategory, 'all'>
+    slot?: WardrobeItem['slot']
+  }): WardrobeItem {
+    const item: WardrobeItem = {
+      id: createId('uw'),
+      name: input.name.trim() || 'My outfit',
+      category: input.category ?? 'tops',
+      slot: input.slot ?? 'top',
+      price: 0,
+      rating: 5,
+      imageUrl: input.imageDataUrl,
+      layerUrl: input.imageDataUrl,
+      brand: 'My Wardrobe',
+      userUploaded: true,
+      customerId: input.customerId,
+      tags: ['uploaded'],
+    }
+    useWardrobeStore.getState().addUserClothes(item)
+    return item
   },
 
   catalog() {

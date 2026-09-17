@@ -41,7 +41,6 @@ export function ChatPage() {
       <ChatThread
         booking={booking}
         selfId={user.id}
-        role="CUSTOMER"
         peerName={designer.name}
         peerAvatar={designer.avatarUrl}
         peerOnline={designer.online}

@@ -7,6 +7,8 @@ const SLOT_ORDER: WardrobeLayerSlot[] = ['bottom', 'top', 'outer', 'footwear', '
 
 interface WardrobeState {
   items: WardrobeItem[]
+  /** User-uploaded clothes for Virtual Try-On (persisted). */
+  userClothes: WardrobeItem[]
   category: WardrobeCategory
   query: string
   favorites: string[]
@@ -20,6 +22,8 @@ interface WardrobeState {
   removePick: (id: string) => void
   startOver: () => void
   setFittingOpen: (open: boolean) => void
+  addUserClothes: (item: WardrobeItem) => void
+  removeUserClothes: (id: string) => void
   wornItems: () => WardrobeItem[]
   layeredItems: () => WardrobeItem[]
 }
@@ -28,6 +32,7 @@ export const useWardrobeStore = create<WardrobeState>()(
   persist(
     (set, get) => ({
       items: mockWardrobeItems,
+      userClothes: [],
       category: 'all',
       query: '',
       favorites: [],
@@ -38,6 +43,12 @@ export const useWardrobeStore = create<WardrobeState>()(
       setCategory: (category) => set({ category }),
       setQuery: (query) => set({ query }),
       setFittingOpen: (fittingOpen) => set({ fittingOpen }),
+      addUserClothes: (item) =>
+        set((state) => ({ userClothes: [item, ...state.userClothes] })),
+      removeUserClothes: (id) =>
+        set((state) => ({
+          userClothes: state.userClothes.filter((item) => item.id !== id),
+        })),
 
       toggleFavorite: (id) =>
         set((state) => ({
@@ -90,6 +101,7 @@ export const useWardrobeStore = create<WardrobeState>()(
       partialize: (state) => ({
         favorites: state.favorites,
         wornIds: state.wornIds,
+        userClothes: state.userClothes,
       }),
     },
   ),
